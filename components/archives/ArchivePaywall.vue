@@ -136,8 +136,6 @@ const showSignInModal = useState<boolean>('showSignInModal', () => false);
 
 const fileTypeLabel = computed(() => formatArchiveFileType(props.fileType));
 
-const perks = ['Every archive edition', 'Cancel anytime', 'Read on any device'];
-
 // Faux body lines behind the lock — purely decorative, fixed widths so the
 // preview never shifts between renders.
 const previewLines = [
