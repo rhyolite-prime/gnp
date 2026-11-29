@@ -11,14 +11,7 @@
         </p>
       </div>
       <div class="mt-4 sm:mt-0 flex flex-wrap items-center gap-3">
-        <NuxtLink
-          to="/"
-          target="_blank"
-          class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm font-semibold text-gray-700 shadow-xs hover:bg-gray-50"
-        >
-          <ArrowTopRightOnSquareIcon class="h-4 w-4 text-gray-500" />
-          <span>View Landing Page</span>
-        </NuxtLink>
+         
         <button
           type="button"
           @click="showPreview = !showPreview"
