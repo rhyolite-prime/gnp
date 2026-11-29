@@ -122,15 +122,7 @@ export async function sendPasswordResetInstructions(params: PasswordResetInstruc
     if (response) return response;
   } catch (err: any) {
     // Attempt local server endpoint fallback if upstream is unreachable
-    try {
-      const localRes = await $fetch<BaseApiResponse<PasswordResetResponseModel>>('/api/v1/auth/send-password-reset-instructions', {
-        method: 'GET',
-        query: queryParams,
-      });
-      return localRes;
-    } catch {
-      throw err || new Error('Failed to send password reset instructions');
-    }
+    return null;
   }
 }
 
