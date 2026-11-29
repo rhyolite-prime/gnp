@@ -3,11 +3,7 @@
     <div class="max-w-md w-full space-y-6">
       <!-- Header / Logo -->
       <div class="text-center">
-        <NuxtLink to="/" class="inline-block">
-          <span class="text-3xl font-black tracking-tight text-gray-900">
-            GRAPHIC <span class="text-red-600">NEWSPLUS</span>
-          </span>
-        </NuxtLink>
+         
         <h2 class="mt-4 text-2xl sm:text-3xl font-extrabold text-gray-900">
           Reset Your Password
         </h2>
