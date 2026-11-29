@@ -52,7 +52,7 @@ test('SignInModal informs the user that password reset initiation was successful
   assert.match(modalContent, /resetToInitialStep/);
 });
 
-test('services/auth.ts calls send-password-reset-instructions with identifier and identifierType params', async () => {
+test('services/auth.ts calls send-password-reset-instructions via GET with identifier and identifierType params', async () => {
   const authServiceContent = await readFile(
     new URL('../services/auth.ts', import.meta.url),
     'utf8',
@@ -62,16 +62,27 @@ test('services/auth.ts calls send-password-reset-instructions with identifier an
   assert.match(authServiceContent, /send-password-reset-instructions/);
   assert.match(authServiceContent, /identifier/);
   assert.match(authServiceContent, /identifierType/);
+  assert.match(authServiceContent, /method:\s*["']get["']/i);
 });
 
-test('server endpoint validates identifier and identifierType parameters', async () => {
+test('server endpoint validates identifier and identifierType parameters via GET', async () => {
   const serverHandlerContent = await readFile(
-    new URL('../server/api/v1/auth/send-password-reset-instructions.post.ts', import.meta.url),
+    new URL('../server/api/v1/auth/send-password-reset-instructions.get.ts', import.meta.url),
     'utf8',
   );
 
   assert.match(serverHandlerContent, /defineEventHandler/);
+  assert.match(serverHandlerContent, /getQuery/);
   assert.match(serverHandlerContent, /identifier/);
   assert.match(serverHandlerContent, /identifierType/);
+  assert.match(serverHandlerContent, /method:\s*['"]GET['"]/i);
   assert.match(serverHandlerContent, /Password reset initiation was successful/);
+
+  const rootServerHandlerContent = await readFile(
+    new URL('../server/api/v1/send-password-reset-instructions.get.ts', import.meta.url),
+    'utf8',
+  );
+  assert.match(rootServerHandlerContent, /defineEventHandler/);
+  assert.match(rootServerHandlerContent, /getQuery/);
+  assert.match(rootServerHandlerContent, /method:\s*['"]GET['"]/i);
 });

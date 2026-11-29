@@ -1,23 +1,18 @@
-import { createError, defineEventHandler, getQuery, readBody } from 'h3';
+import { createError, defineEventHandler, getQuery } from 'h3';
 import type { BaseApiResponse, PasswordResetResponseModel } from '~/models';
 
 export default defineEventHandler(async (event) => {
-  const [body, query] = await Promise.all([
-    readBody(event).catch(() => ({})),
-    Promise.resolve(getQuery(event)),
-  ]);
+  const query = getQuery(event);
 
   const identifier = (
-    body?.identifier ||
-    query?.identifier ||
-    body?.emailOrUsername ||
-    body?.email ||
+    (query?.identifier as string) ||
+    (query?.emailOrUsername as string) ||
+    (query?.email as string) ||
     ''
   ).trim();
 
   const identifierType = (
-    body?.identifierType ||
-    query?.identifierType ||
+    (query?.identifierType as string) ||
     (identifier.includes('@') ? 'email' : 'phone')
   ).trim();
 
@@ -35,9 +30,8 @@ export default defineEventHandler(async (event) => {
 
   try {
     const upstreamRes = await $fetch<BaseApiResponse<PasswordResetResponseModel>>(upstreamUrl, {
-      method: 'POST',
+      method: 'GET',
       query: { identifier, identifierType },
-      body: { identifier, identifierType },
       timeout: 10000,
       retry: 0,
     }).catch(() => null);
