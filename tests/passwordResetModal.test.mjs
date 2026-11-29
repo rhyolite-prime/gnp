@@ -22,7 +22,18 @@ test('SignInModal contains reset password button below continue button on step 1
   assert.match(modalContent, /const resetPasswordLoading = ref\(false\)/);
   assert.match(modalContent, /const resetEmailSent = ref\(false\)/);
   assert.match(modalContent, /handleRequestPasswordReset/);
-  assert.match(modalContent, /sendPasswordResetEmail/);
+  assert.match(modalContent, /sendPasswordResetInstructions/);
+  assert.match(modalContent, /resolveIdentifierType/);
+});
+
+test('SignInModal calls sendPasswordResetInstructions with identifier and identifierType', async () => {
+  const modalContent = await readFile(
+    new URL('../components/SignInModal.vue', import.meta.url),
+    'utf8',
+  );
+
+  // Verify parameters passed to service
+  assert.match(modalContent, /sendPasswordResetInstructions\(\s*\{\s*identifier:\s*value,\s*identifierType,?\s*\}\s*\)/);
 });
 
 test('SignInModal informs the user that password reset initiation was successful and email was sent', async () => {
@@ -41,23 +52,26 @@ test('SignInModal informs the user that password reset initiation was successful
   assert.match(modalContent, /resetToInitialStep/);
 });
 
-test('services/auth.ts exports sendPasswordResetEmail and requestPasswordReset', async () => {
+test('services/auth.ts calls send-password-reset-instructions with identifier and identifierType params', async () => {
   const authServiceContent = await readFile(
     new URL('../services/auth.ts', import.meta.url),
     'utf8',
   );
 
-  assert.match(authServiceContent, /export async function sendPasswordResetEmail/);
-  assert.match(authServiceContent, /export const requestPasswordReset = sendPasswordResetEmail/);
-  assert.match(authServiceContent, /auth\/request-password-reset/);
+  assert.match(authServiceContent, /export async function sendPasswordResetInstructions/);
+  assert.match(authServiceContent, /send-password-reset-instructions/);
+  assert.match(authServiceContent, /identifier/);
+  assert.match(authServiceContent, /identifierType/);
 });
 
-test('server/api/v1/auth/request-password-reset validates input and returns confirmation', async () => {
+test('server endpoint validates identifier and identifierType parameters', async () => {
   const serverHandlerContent = await readFile(
-    new URL('../server/api/v1/auth/request-password-reset.post.ts', import.meta.url),
+    new URL('../server/api/v1/auth/send-password-reset-instructions.post.ts', import.meta.url),
     'utf8',
   );
 
   assert.match(serverHandlerContent, /defineEventHandler/);
+  assert.match(serverHandlerContent, /identifier/);
+  assert.match(serverHandlerContent, /identifierType/);
   assert.match(serverHandlerContent, /Password reset initiation was successful/);
 });
