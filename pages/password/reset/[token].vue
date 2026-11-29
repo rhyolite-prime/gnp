@@ -12,7 +12,7 @@
           Reset Your Password
         </h2>
         <p class="mt-2 text-sm text-gray-600">
-          Enter your reset token and set a new secure password for your account.
+          Enter a new secure password for your account.
         </p>
       </div>
 
@@ -50,27 +50,13 @@
 
           <!-- Reset Password Form -->
           <form @submit.prevent="handleResetPassword" class="space-y-5" novalidate>
-            <!-- Field: token -->
-            <div>
-              <label for="token" class="block text-sm font-medium text-gray-700 mb-1">
-                Reset Token <span class="text-red-500">*</span>
-              </label>
-              <div class="relative">
-                <input
-                  id="token"
-                  name="token"
-                  v-model="form.token"
-                  type="text"
-                  required
-                  placeholder="Enter or verify reset token"
-                  class="block w-full px-3.5 py-2.5 text-sm rounded-lg border border-gray-300 shadow-2xs focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-colors font-mono"
-                  :class="{ 'border-red-300 focus:ring-red-500 focus:border-red-500': validationErrors.token }"
-                />
-              </div>
-              <p v-if="validationErrors.token" class="mt-1 text-xs text-red-600">
-                {{ validationErrors.token }}
-              </p>
-            </div>
+            <!-- Token stored behind the scenes from route param -->
+            <input
+              type="hidden"
+              name="token"
+              v-model="form.token"
+              autocomplete="off"
+            />
 
             <!-- Field: password -->
             <div>
@@ -261,7 +247,7 @@ const validateForm = (): boolean => {
   let isValid = true;
 
   if (!cleanToken) {
-    validationErrors.token = 'Reset token is required.';
+    validationError.value = 'Invalid or missing password reset token. Please use the reset link sent to your email.';
     isValid = false;
   }
 

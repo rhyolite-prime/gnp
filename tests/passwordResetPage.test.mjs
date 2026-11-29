@@ -3,19 +3,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-test('pages/password/reset/[token].vue exists and defines fields: password, passwordConfirm, token', async () => {
+test('pages/password/reset/[token].vue stores token behind the scenes and does not show token field to the user', async () => {
   const pageContent = await readFile(
     new URL('../pages/password/reset/[token].vue', import.meta.url),
     'utf8',
   );
 
-  // Assert required fields exist in template and reactive form
-  assert.match(pageContent, /name="token"/);
-  assert.match(pageContent, /name="password"/);
-  assert.match(pageContent, /name="passwordConfirm"/);
+  // Assert no visible label or visible text input for Reset Token
+  assert.doesNotMatch(pageContent, /<label[^>]*>\s*Reset Token/i);
+  assert.doesNotMatch(pageContent, /type="text"[^>]*name="token"/);
+
+  // Assert token is hidden in template and stored behind the scenes in reactive state
+  assert.match(pageContent, /type="hidden"[^>]*name="token"/);
   assert.match(pageContent, /form\.token/);
-  assert.match(pageContent, /form\.password/);
-  assert.match(pageContent, /form\.passwordConfirm/);
+  assert.match(pageContent, /rawToken/);
 });
 
 test('pages/password/reset/[token].vue implements client-side validation to ensure password and passwordConfirm are the same', async () => {
