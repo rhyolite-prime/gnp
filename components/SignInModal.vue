@@ -312,7 +312,7 @@ import { useBiometrics } from '~/composables/useBiometrics';
 import { useBasicAuthStore } from '~/stores/basic-user-auth';
 import * as msal from '@azure/msal-browser';
 import { useRuntimeConfig } from '#imports';
-import { verifyPasskeyLogin, sendPasswordResetEmail } from '~/services/auth';
+import { verifyPasskeyLogin, sendPasswordResetInstructions, sendPasswordResetEmail } from '~/services/auth';
 
 
 const emit = defineEmits(['close', 'set-password']);
@@ -370,21 +370,25 @@ const getRedirectUrl = () => {
   return baseRedirectUrl;
 };
 
+const resolveIdentifierType = (input: string): 'email' | 'phone' | 'username' => {
+  const value = input.trim();
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const phoneRegex = /^\+?[0-9]{7,15}$/;
+
+  if (emailRegex.test(value)) {
+    return 'email';
+  }
+  if (phoneRegex.test(value.replace(/[\s()-]/g, ''))) {
+    return 'phone';
+  }
+  return 'username';
+};
+
 const checkEmailStatus = async () => {
   emailCheckLoading.value = true;
   try {
-    // Determine identifierType by checking if value is an email, phone number, or username
     const value = usernameOrEmail.value.trim();
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const phoneRegex = /^\+?[0-9]{7,15}$/;
-
-    let identifierType = "username";
-
-    if (emailRegex.test(value)) {
-      identifierType = "email";
-    } else if (phoneRegex.test(value.replace(/[\s()-]/g, ''))) {
-      identifierType = "phone";
-    }
+    const identifierType = resolveIdentifierType(value);
 
     let response = await checkAccountStatus({
       identifier: value,
@@ -468,12 +472,13 @@ const handleRequestPasswordReset = async () => {
     return;
   }
 
+  const identifierType = resolveIdentifierType(value);
+
   resetPasswordLoading.value = true;
   try {
-    const response = await sendPasswordResetEmail({
-      emailOrUsername: value,
-      email: value,
+    const response = await sendPasswordResetInstructions({
       identifier: value,
+      identifierType,
     });
 
     if (response && (response as any).success !== false) {
