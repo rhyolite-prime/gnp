@@ -150,32 +150,22 @@ export async function resetUnauthenticatedUserPassword(payload: ResetUnauthentic
     confirmPassword: payload.passwordConfirm,
   };
 
-  const endpoints = [
-    'auth/reset-unauthenticated-user-password',
-    'reset-unauthenticated-user-password',
-  ];
-
-  let lastError: any = null;
-  for (const endpoint of endpoints) {
-    try {
-      const response = await httpClient<BaseApiResponse<any>>(endpoint, "", {
-        method: "post",
-        body,
-      });
-      if (response) return response;
-    } catch (err: any) {
-      lastError = err;
-    }
-  }
-
-  // Fallback to local server endpoint
   try {
-    const localRes = await $fetch<BaseApiResponse<any>>('/api/v1/auth/reset-unauthenticated-user-password', {
-      method: 'POST',
+    const response = await httpClient<BaseApiResponse<any>>('auth/reset-unauthenticated-user-password', "", {
+      method: "post",
       body,
     });
-    return localRes;
-  } catch (err) {
-    throw lastError || err || new Error('Failed to reset password');
+    if (response) return response;
+  } catch (err: any) {
+    // Fallback to local server endpoint if upstream is unreachable
+    try {
+      const localRes = await $fetch<BaseApiResponse<any>>('/api/v1/auth/reset-unauthenticated-user-password', {
+        method: 'POST',
+        body,
+      });
+      return localRes;
+    } catch {
+      throw err || new Error('Failed to reset password');
+    }
   }
 }

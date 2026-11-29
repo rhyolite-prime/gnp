@@ -49,14 +49,15 @@ test('pages/password/reset/[token].vue calls POST reset-unauthenticated-user-pas
   assert.match(pageContent, /role="alert"/);
 });
 
-test('services/auth.ts calls POST reset-unauthenticated-user-password', async () => {
+test('services/auth.ts calls POST auth/reset-unauthenticated-user-password directly without loop', async () => {
   const authServiceContent = await readFile(
     new URL('../services/auth.ts', import.meta.url),
     'utf8',
   );
 
   assert.match(authServiceContent, /export async function resetUnauthenticatedUserPassword/);
-  assert.match(authServiceContent, /reset-unauthenticated-user-password/);
+  assert.match(authServiceContent, /httpClient<BaseApiResponse<any>>\(\s*['"]auth\/reset-unauthenticated-user-password['"]/);
+  assert.doesNotMatch(authServiceContent, /endpoints\s*=\s*\[[^\]]*reset-unauthenticated-user-password/);
 });
 
 test('server endpoint /api/v1/auth/reset-unauthenticated-user-password handles POST requests', async () => {
