@@ -47,7 +47,6 @@ export interface RememberWhenSlide {
   keywords?: string[];
   imageUrl: string;
   archiveId: string;
-  keywords: string;
   ctaLabel: string;
   ctaUrl: string;
   displayOrder: number;
