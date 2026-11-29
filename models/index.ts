@@ -124,6 +124,13 @@ export interface AccountStatusResponseModel {
     email: string;
 }
 
+export interface PasswordResetResponseModel {
+    status?: string;
+    message?: string;
+    email?: string;
+    identifier?: string;
+}
+
 export interface OtpResponseModel {
     requestId: string;
     expiry: string;
