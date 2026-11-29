@@ -1,4 +1,4 @@
-import type { AccountStatusResponseModel, AdminSigninResponseModel, AffiliateSigninResponseModel, OtpResponseModel, VerifyOtpResponseModel, SigninResponseModel, BaseApiResponse, PartnerSigninResponseModel, BasePaginationModel, PasswordResetResponseModel } from "~/models";
+import type { AccountStatusResponseModel, AdminSigninResponseModel, AffiliateSigninResponseModel, OtpResponseModel, VerifyOtpResponseModel, SigninResponseModel, BaseApiResponse, PartnerSigninResponseModel, BasePaginationModel, PasswordResetResponseModel, ResetUnauthenticatedUserPasswordPayload } from "~/models";
 
  
 export async function checkAccountStatus(query: object) {
@@ -182,3 +182,41 @@ export async function sendPasswordResetEmail(payload: { emailOrUsername?: string
 }
 
 export const requestPasswordReset = sendPasswordResetInstructions;
+
+export async function resetUnauthenticatedUserPassword(payload: ResetUnauthenticatedUserPasswordPayload) {
+  const body = {
+    token: (payload.token || '').trim(),
+    password: payload.password,
+    passwordConfirm: payload.passwordConfirm,
+    confirmPassword: payload.passwordConfirm,
+  };
+
+  const endpoints = [
+    'auth/reset-unauthenticated-user-password',
+    'reset-unauthenticated-user-password',
+  ];
+
+  let lastError: any = null;
+  for (const endpoint of endpoints) {
+    try {
+      const response = await httpClient<BaseApiResponse<any>>(endpoint, "", {
+        method: "post",
+        body,
+      });
+      if (response) return response;
+    } catch (err: any) {
+      lastError = err;
+    }
+  }
+
+  // Fallback to local server endpoint
+  try {
+    const localRes = await $fetch<BaseApiResponse<any>>('/api/v1/auth/reset-unauthenticated-user-password', {
+      method: 'POST',
+      body,
+    });
+    return localRes;
+  } catch (err) {
+    throw lastError || err || new Error('Failed to reset password');
+  }
+}

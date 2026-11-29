@@ -131,6 +131,13 @@ export interface PasswordResetResponseModel {
     identifier?: string;
 }
 
+export interface ResetUnauthenticatedUserPasswordPayload {
+    password: string;
+    passwordConfirm: string;
+    confirmPassword?: string;
+    token: string;
+}
+
 export interface OtpResponseModel {
     requestId: string;
     expiry: string;
