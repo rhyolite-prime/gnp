@@ -114,58 +114,22 @@ export async function sendPasswordResetInstructions(params: PasswordResetInstruc
     identifierType,
   };
 
-  const endpoints = [
-    'send-password-reset-instructions',
-    'auth/send-password-reset-instructions',
-  ];
-
-  let lastError: any = null;
-  for (const endpoint of endpoints) {
-    try {
-      const response = await httpClient<BaseApiResponse<PasswordResetResponseModel>>(endpoint, "", {
-        method: "get",
-        query: queryParams,
-      });
-      if (response) return response;
-    } catch (err: any) {
-      lastError = err;
-    }
-  }
-
-  // Attempt local server endpoint fallback
   try {
-    const localRes = await $fetch<BaseApiResponse<PasswordResetResponseModel>>('/api/v1/send-password-reset-instructions', {
-      method: 'GET',
+    const response = await httpClient<BaseApiResponse<PasswordResetResponseModel>>('auth/send-password-reset-instructions', "", {
+      method: "get",
       query: queryParams,
     });
-    return localRes;
-  } catch {
+    if (response) return response;
+  } catch (err: any) {
+    // Attempt local server endpoint fallback if upstream is unreachable
     try {
-      const localAuthRes = await $fetch<BaseApiResponse<PasswordResetResponseModel>>('/api/v1/auth/send-password-reset-instructions', {
+      const localRes = await $fetch<BaseApiResponse<PasswordResetResponseModel>>('/api/v1/auth/send-password-reset-instructions', {
         method: 'GET',
         query: queryParams,
       });
-      return localAuthRes;
+      return localRes;
     } catch {
-      try {
-        const otpRes = await sendOtp({
-          email: identifier,
-          identifier,
-          identifierType,
-          sessionId: "b13ef0e1-1c73-4615-a331-1c4b92a51c11"
-        });
-        return {
-          success: true,
-          message: 'Password reset initiation was successful. An email has been sent to your email address.',
-          result: {
-            email: identifier,
-            identifier,
-            status: 'initiated'
-          }
-        } as BaseApiResponse<PasswordResetResponseModel>;
-      } catch {
-        throw lastError || new Error('Failed to send password reset instructions');
-      }
+      throw err || new Error('Failed to send password reset instructions');
     }
   }
 }

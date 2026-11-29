@@ -52,14 +52,14 @@ test('SignInModal informs the user that password reset initiation was successful
   assert.match(modalContent, /resetToInitialStep/);
 });
 
-test('services/auth.ts calls send-password-reset-instructions via GET with identifier and identifierType params', async () => {
+test('services/auth.ts calls auth/send-password-reset-instructions directly via GET with identifier and identifierType params', async () => {
   const authServiceContent = await readFile(
     new URL('../services/auth.ts', import.meta.url),
     'utf8',
   );
 
   assert.match(authServiceContent, /export async function sendPasswordResetInstructions/);
-  assert.match(authServiceContent, /send-password-reset-instructions/);
+  assert.match(authServiceContent, /httpClient<BaseApiResponse<PasswordResetResponseModel>>\(\s*['"]auth\/send-password-reset-instructions['"]/);
   assert.match(authServiceContent, /identifier/);
   assert.match(authServiceContent, /identifierType/);
   assert.match(authServiceContent, /method:\s*["']get["']/i);
