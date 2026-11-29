@@ -115,62 +115,57 @@ export async function sendPasswordResetInstructions(params: PasswordResetInstruc
   };
 
   const endpoints = [
-    'auth/send-password-reset-instructions',
     'send-password-reset-instructions',
-    'auth/request-password-reset',
+    'auth/send-password-reset-instructions',
   ];
 
   let lastError: any = null;
   for (const endpoint of endpoints) {
     try {
       const response = await httpClient<BaseApiResponse<PasswordResetResponseModel>>(endpoint, "", {
-        method: "post",
+        method: "get",
         query: queryParams,
-        body: queryParams,
       });
       if (response) return response;
     } catch (err: any) {
       lastError = err;
-      if (err?.statusCode === 405 || err?.response?.status === 405) {
-        try {
-          const getRes = await httpClient<BaseApiResponse<PasswordResetResponseModel>>(endpoint, "", {
-            query: queryParams,
-          });
-          if (getRes) return getRes;
-        } catch (getErr) {
-          lastError = getErr;
-        }
-      }
     }
   }
 
   // Attempt local server endpoint fallback
   try {
-    const localRes = await $fetch<BaseApiResponse<PasswordResetResponseModel>>('/api/v1/auth/send-password-reset-instructions', {
-      method: 'POST',
-      body: queryParams,
+    const localRes = await $fetch<BaseApiResponse<PasswordResetResponseModel>>('/api/v1/send-password-reset-instructions', {
+      method: 'GET',
       query: queryParams,
     });
     return localRes;
   } catch {
     try {
-      const otpRes = await sendOtp({
-        email: identifier,
-        identifier,
-        identifierType,
-        sessionId: "b13ef0e1-1c73-4615-a331-1c4b92a51c11"
+      const localAuthRes = await $fetch<BaseApiResponse<PasswordResetResponseModel>>('/api/v1/auth/send-password-reset-instructions', {
+        method: 'GET',
+        query: queryParams,
       });
-      return {
-        success: true,
-        message: 'Password reset initiation was successful. An email has been sent to your email address.',
-        result: {
+      return localAuthRes;
+    } catch {
+      try {
+        const otpRes = await sendOtp({
           email: identifier,
           identifier,
-          status: 'initiated'
-        }
-      } as BaseApiResponse<PasswordResetResponseModel>;
-    } catch {
-      throw lastError || new Error('Failed to send password reset instructions');
+          identifierType,
+          sessionId: "b13ef0e1-1c73-4615-a331-1c4b92a51c11"
+        });
+        return {
+          success: true,
+          message: 'Password reset initiation was successful. An email has been sent to your email address.',
+          result: {
+            email: identifier,
+            identifier,
+            status: 'initiated'
+          }
+        } as BaseApiResponse<PasswordResetResponseModel>;
+      } catch {
+        throw lastError || new Error('Failed to send password reset instructions');
+      }
     }
   }
 }
