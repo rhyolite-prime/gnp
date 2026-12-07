@@ -4,6 +4,7 @@ export interface BaseApiResponse<T> {
     message: string;
     unAuthorizedRequest: boolean;
     error: Error;
+    targetUrl?: string;
 }
 
   
@@ -121,7 +122,14 @@ export interface NewsPaperEntitlementResponseModel {
 export interface AccountStatusResponseModel {
     hasPassword: boolean;
     hasUsername: boolean;
-    email: string;
+    /**
+     * True when the account is still on a system-generated provisional email
+     * (e.g. from a guest purchase) and the reader must replace it with a
+     * personal email address. Returned by `auth/check-account-status` as
+     * `result.hasProvisionalEmail`.
+     */
+    hasProvisionalEmail: boolean;
+    email?: string;
 }
 
 export interface PasswordResetResponseModel {
