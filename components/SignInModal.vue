@@ -298,7 +298,16 @@
         </div>
       </template>
 
-       
+      <!-- Forced personal-email step: shown after a successful password
+           sign-in when check-account-status reported hasProvisionalEmail.
+           Rendered above this modal (z-[60] backdrop) and only dismissible
+           via its own Cancel button. -->
+      <SetPersonalEmailModal
+        :show="showSetPersonalEmailModal"
+        :provisional-email="provisionalEmail"
+        @cancel="handlePersonalEmailCancel"
+        @saved="handlePersonalEmailSaved"
+      />
     </div>
   </div>
 </template>
@@ -328,6 +337,12 @@ const { $toast } = useNuxtApp();
 const step = ref(1);
 const emailCheckLoading = ref(false);
 const emailHasPassword = ref(false);
+// From `auth/check-account-status` (`result.hasProvisionalEmail`): when true
+// the account is still on a provisional email and the reader must set a
+// personal email after entering their password, before this modal closes.
+const hasProvisionalEmail = ref(false);
+const provisionalEmail = ref('');
+const showSetPersonalEmailModal = ref(false);
 const usernameOrEmail = ref('');
 const otpRequestId = ref('');
 const userId = ref('');
@@ -396,6 +411,8 @@ const checkEmailStatus = async () => {
     });
 
     emailHasPassword.value = response.hasPassword;
+    hasProvisionalEmail.value = response.hasProvisionalEmail === true;
+    provisionalEmail.value = response.email || (resolveIdentifierType(value) === 'email' ? value : '');
     step.value = 2;
   } catch (err) {
     console.error('Email check error:', err);
@@ -526,7 +543,20 @@ const handleEmailSignIn = async () => {
       
       gnpUserIdentityCookie.value = response.result.token;
       authStore.setAccessToken(response.result.token);
-      emit('close');
+      // Sync the shared identity state so the immediate
+      // `users/update-profile` call in the personal-email step is
+      // authenticated with the just-issued token.
+      const gnpUserAuthState = useState<string | null>('gnpUserAuth');
+      gnpUserAuthState.value = response.result.token;
+
+      if (hasProvisionalEmail.value) {
+        // Forced step: keep this modal open and present the personal-email
+        // backdrop modal. It is only dismissed via its Cancel button, or
+        // by successfully saving the personal email (see handlers below).
+        showSetPersonalEmailModal.value = true;
+      } else {
+        emit('close');
+      }
     } else {
       if (response && response.message) {
         $toast.error(response.message);
@@ -547,6 +577,21 @@ const handleEmailSignIn = async () => {
   }
 
   
+};
+
+const handlePersonalEmailCancel = () => {
+  // Cancel aborts this sign-in attempt rather than allowing the reader to
+  // continue into the authenticated app with a provisional email.
+  authStore.clearUser();
+  showSetPersonalEmailModal.value = false;
+  hasProvisionalEmail.value = false;
+  emit('close');
+};
+
+const handlePersonalEmailSaved = () => {
+  showSetPersonalEmailModal.value = false;
+  $toast.success('Your personal email has been saved.');
+  emit('close');
 };
 
 const handleGoogleSignIn = async () => {
