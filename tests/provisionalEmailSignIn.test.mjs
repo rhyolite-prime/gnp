@@ -31,9 +31,12 @@ test('cancel aborts the sign-in session, while a successful email update closes 
   assert.match(signIn, /const handlePersonalEmailSaved\s*=\s*\(\)\s*=>\s*\{[\s\S]*?emit\(['"]close['"]\)/);
 });
 
-test('personal-email form saves through the authenticated profile update endpoint', async () => {
+test('personal-email form saves through the dedicated provisional-email endpoint', async () => {
   const users = await read('../services/users.ts');
   const modal = await read('../components/SetPersonalEmailModal.vue');
-  assert.match(users, /export async function setPersonalEmail[\s\S]*?users\/update-profile/);
-  assert.match(modal, /setPersonalEmail\(\{ email, fullname, phoneNumber \}\)/);
+  assert.match(users, /export async function setPersonalEmail[\s\S]*?users\/update-provisional-email/);
+  assert.match(users, /users\/update-provisional-email[\s\S]*?method:\s*["']post["']/);
+  assert.match(users, /users\/update-provisional-email[\s\S]*?body:\s*\{\s*email:/);
+  assert.match(modal, /setPersonalEmail\(\{ email \}\)/);
+  assert.doesNotMatch(modal, /getUserAccountMetaData|fullname|phoneNumber/);
 });
