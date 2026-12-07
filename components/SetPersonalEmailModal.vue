@@ -86,7 +86,7 @@
 </template>
 
 <script setup lang="ts">
-import { getUserAccountMetaData, setPersonalEmail } from '~/services/users';
+import { setPersonalEmail } from '~/services/users';
 
 const props = defineProps<{
   show: boolean;
@@ -122,20 +122,9 @@ const handleSubmit = async () => {
 
   saving.value = true;
   try {
-    // `users/update-profile` expects the editable profile fields, so
-    // enrich the payload with the current name/phone when available.
-    // If the metadata lookup fails, fall back to sending the email alone.
-    let fullname: string | undefined;
-    let phoneNumber: string | undefined;
-    try {
-      const meta = await getUserAccountMetaData();
-      fullname = meta?.bioData?.fullname || undefined;
-      phoneNumber = meta?.bioData?.phoneNumber || undefined;
-    } catch {
-      // Fall through with email-only payload.
-    }
-
-    const success = await setPersonalEmail({ email, fullname, phoneNumber });
+    // The dedicated provisional-email endpoint only needs the new email
+    // address; the request carries the reader's JWT from the auth store.
+    const success = await setPersonalEmail({ email });
 
     if (success) {
       emit('saved');
