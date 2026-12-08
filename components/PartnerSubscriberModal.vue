@@ -48,41 +48,46 @@
 
               <!-- ── Wizard progress ───────────────────────────────────────── -->
               <nav aria-label="Progress" class="mt-5">
-                <ol role="list" class="flex items-center">
+                <ol role="list" class="flex items-start">
                   <li
                     v-for="(wizardStep, index) in wizardSteps"
                     :key="wizardStep.id"
-                    :class="['relative', index < wizardSteps.length - 1 ? 'flex-1 pr-2' : '']"
+                    :class="[
+                      'relative flex flex-col items-center',
+                      index < wizardSteps.length - 1 ? 'flex-1' : 'w-7 flex-none'
+                    ]"
                   >
-                    <div class="flex items-center gap-2" :aria-current="currentStep === wizardStep.step ? 'step' : undefined">
-                      <span
-                        :class="[
-                          'flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors',
-                          currentStep > wizardStep.step
-                            ? 'bg-primary-600 text-white'
-                            : currentStep === wizardStep.step
-                              ? 'bg-primary-600 text-white ring-4 ring-primary-100'
-                              : 'bg-slate-200 text-slate-500'
-                        ]"
-                      >
-                        <CheckIcon v-if="currentStep > wizardStep.step" class="h-4 w-4" />
-                        <span v-else>{{ wizardStep.step }}</span>
-                      </span>
-                      <span
-                        :class="[
-                          'hidden text-xs font-semibold sm:block',
-                          currentStep >= wizardStep.step ? 'text-primary-700' : 'text-slate-500'
-                        ]"
-                      >
-                        {{ wizardStep.label }}
-                      </span>
-                    </div>
+                    <!-- Connector runs between circles only, never behind the label text -->
                     <div
                       v-if="index < wizardSteps.length - 1"
-                      class="absolute left-7 top-3.5 -z-0 hidden h-0.5 w-[calc(100%-1.75rem)] sm:block"
+                      class="absolute left-1/2 top-3.5 hidden h-0.5 w-full sm:block"
                       :class="currentStep > wizardStep.step ? 'bg-primary-600' : 'bg-slate-200'"
                       aria-hidden="true"
                     ></div>
+
+                    <span
+                      :class="[
+                        'relative z-10 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors',
+                        currentStep > wizardStep.step
+                          ? 'bg-primary-600 text-white'
+                          : currentStep === wizardStep.step
+                            ? 'bg-primary-600 text-white ring-4 ring-primary-100'
+                            : 'bg-slate-200 text-slate-500'
+                      ]"
+                      :aria-current="currentStep === wizardStep.step ? 'step' : undefined"
+                    >
+                      <CheckIcon v-if="currentStep > wizardStep.step" class="h-4 w-4" />
+                      <span v-else>{{ wizardStep.step }}</span>
+                    </span>
+
+                    <span
+                      :class="[
+                        'mt-2 hidden max-w-full px-1 text-center text-[11px] font-semibold leading-tight sm:block',
+                        currentStep >= wizardStep.step ? 'text-primary-700' : 'text-slate-500'
+                      ]"
+                    >
+                      {{ wizardStep.label }}
+                    </span>
                   </li>
                 </ol>
                 <!-- Compact step label for small screens -->
