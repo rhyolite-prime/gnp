@@ -19,14 +19,14 @@
 
     <!-- Tabs -->
     <div class="mb-6 flex border-b border-slate-200">
-      <button 
-        @click="activeTab = 'roles'" 
+      <button
+        @click="activeTab = 'roles'"
         :class="['px-6 py-3 font-bold text-sm border-b-2 transition-colors', activeTab === 'roles' ? 'border-primary-600 text-primary-600' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300']"
       >
         Roles
       </button>
-      <button 
-        @click="activeTab = 'users'" 
+      <button
+        @click="activeTab = 'users'"
         :class="['px-6 py-3 font-bold text-sm border-b-2 transition-colors', activeTab === 'users' ? 'border-primary-600 text-primary-600' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300']"
       >
         Users
@@ -47,7 +47,7 @@
            <input type="text" placeholder="Search roles..." class="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-50 border-slate-200 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all" />
          </div>
       </div>
-      
+
       <!-- Roles Table -->
       <div class="overflow-x-auto">
          <table class="w-full text-left border-collapse">
@@ -126,7 +126,7 @@
            <input type="text" placeholder="Search users..." class="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-50 border-slate-200 text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all" />
          </div>
       </div>
-      
+
       <div class="overflow-x-auto">
          <table class="w-full text-left border-collapse">
            <thead>
@@ -187,7 +187,7 @@
                    <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold border bg-slate-100 text-slate-700 border-slate-200">
                      {{ Array.isArray(user.roles) ? user.roles.length : 0 }} Roles
                    </span>
-                 </td>  
+                 </td>
                  <td class="px-6 py-4">
                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border bg-green-50 text-green-700 border-green-200">
                      Active
@@ -213,177 +213,333 @@
       </div>
     </div>
 
-    <!-- Add/Edit User Modal Overlay -->
-    <div v-if="isUserModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm transition-opacity">
-      <div class="bg-white rounded-3xl shadow-xl border border-slate-100 w-full max-w-2xl overflow-hidden transform transition-all">
-        <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
-          <h3 class="text-lg font-bold text-slate-900 tracking-tight">{{ editingUser ? 'Edit User' : 'Invite New User' }}</h3>
-          <button @click="closeUserModal" class="text-slate-400 hover:text-slate-600 transition-colors">
-             <span class="sr-only">Close</span>
-             <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-             </svg>
-          </button>
-        </div>
-        
-        <div class="p-6 overflow-y-auto max-h-[70vh]">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label class="block text-sm font-bold text-slate-700 mb-2">First Name <span class="text-red-500">*</span></label>
-              <input v-model="userForm.firstName" type="text" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all" placeholder="John" />
-            </div>
+    <!-- Add/Edit User Modal (Admin-style) -->
+    <TransitionRoot as="template" :show="isUserModalOpen">
+      <Dialog as="div" class="relative z-50" @close="closeUserModal">
+        <TransitionChild as="template" enter="ease-out duration-300" enter-from="opacity-0" enter-to="opacity-100" leave="ease-in duration-200" leave-from="opacity-100" leave-to="opacity-0">
+          <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" />
+        </TransitionChild>
 
-            <div>
-              <label class="block text-sm font-bold text-slate-700 mb-2">Last Name <span class="text-red-500">*</span></label>
-              <input v-model="userForm.lastName" type="text" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all" placeholder="Doe" />
-            </div>
+        <div class="fixed inset-0 z-10 w-screen overflow-y-auto">
+          <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
+            <TransitionChild as="template" enter="ease-out duration-300" enter-from="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" enter-to="opacity-100 translate-y-0 sm:scale-100" leave="ease-in duration-200" leave-from="opacity-100 translate-y-0 sm:scale-100" leave-to="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95">
+              <DialogPanel class="relative transform overflow-hidden rounded-xl bg-white text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-2xl">
 
-            <div>
-              <label class="block text-sm font-bold text-slate-700 mb-2">Username <span class="text-red-500">*</span></label>
-              <input v-model="userForm.username" type="text" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all" placeholder="johndoe" />
-            </div>
+                <div class="bg-gray-50 px-4 py-4 border-b border-gray-200 sm:px-6 flex items-center justify-between">
+                  <DialogTitle as="h3" class="text-lg font-semibold leading-6 text-gray-900">
+                    {{ editingUser ? 'Edit User' : 'Invite New User' }}
+                  </DialogTitle>
+                  <button type="button" class="text-gray-400 hover:text-gray-500" @click="closeUserModal">
+                    <XMarkIcon class="h-6 w-6" aria-hidden="true" />
+                  </button>
+                </div>
 
-            <div>
-              <label class="block text-sm font-bold text-slate-700 mb-2">Email Address <span class="text-red-500">*</span></label>
-              <input v-model="userForm.email" type="email" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all" placeholder="john@example.com" />
-            </div>
+                <form @submit.prevent="saveUser">
+                  <div class="px-6 py-6 space-y-6 max-h-[70vh] overflow-y-auto custom-scrollbar">
 
-            <div v-if="!editingUser">
-              <label class="block text-sm font-bold text-slate-700 mb-2">Password <span class="text-red-500">*</span></label>
-              <input v-model="userForm.password" type="password" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all" placeholder="••••••••" />
-            </div>
+                    <div class="grid grid-cols-2 gap-4">
+                      <div>
+                        <label class="block text-sm font-medium leading-6 text-gray-900">First name <span class="text-red-500">*</span></label>
+                        <div class="mt-2">
+                          <input type="text" v-model="userForm.firstName" required class="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6" />
+                        </div>
+                      </div>
+                      <div>
+                        <label class="block text-sm font-medium leading-6 text-gray-900">Last name <span class="text-red-500">*</span></label>
+                        <div class="mt-2">
+                          <input type="text" v-model="userForm.lastName" required class="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6" />
+                        </div>
+                      </div>
+                    </div>
 
-            <div>
-              <label class="block text-sm font-bold text-slate-700 mb-2">Phone Number</label>
-              <input v-model="userForm.phoneNumber" type="tel" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all" placeholder="+233 24 000 0000" />
-            </div>
+                    <div>
+                      <label class="block text-sm font-medium leading-6 text-gray-900">Username <span class="text-gray-400 font-normal text-xs">(auto-generated if left blank)</span></label>
+                      <div class="mt-2">
+                        <input type="text" v-model="userForm.username" placeholder="e.g. john_doe_123" class="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6" />
+                      </div>
+                    </div>
 
-            <div>
-              <label class="block text-sm font-bold text-slate-700 mb-2">Country <span class="text-red-500">*</span></label>
-              <VueMultiselect
-                v-model="userForm.country"
-                :options="countries"
-                :searchable="true"
-                placeholder="Select country"
-                label="name"
-                track-by="name"
-                class="multiselect-custom"
-              />
-            </div>
+                    <div>
+                      <label class="block text-sm font-medium leading-6 text-gray-900">Email address <span class="text-red-500">*</span></label>
+                      <div class="mt-2">
+                        <input type="email" v-model="userForm.email" required class="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6" />
+                      </div>
+                    </div>
 
-            <div>
-              <label class="block text-sm font-bold text-slate-700 mb-2">Roles <span class="text-red-500">*</span></label>
-              <VueMultiselect
-                v-model="userForm.roles"
-                :options="roleList"
-                :multiple="true"
-                placeholder="Select roles"
-                track-by="id"
-                label="name"
-                :close-on-select="false"
-                class="multiselect-custom"
-              >
-                <template #selection="{ values, isOpen }">
-                  <span class="text-sm text-slate-600 font-medium" v-if="values.length" v-show="!isOpen">
-                    {{ values.length }} role(s) selected
-                  </span>
-                </template>
-              </VueMultiselect>
-            </div>
+                    <div class="grid grid-cols-2 gap-4">
+                      <div>
+                        <label class="block text-sm font-medium leading-6 text-gray-900">Phone Number</label>
+                        <div class="mt-2">
+                          <input type="tel" v-model="userForm.phoneNumber" class="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6" />
+                        </div>
+                      </div>
+                      <div v-if="!editingUser">
+                        <label class="block text-sm font-medium leading-6 text-gray-900">Password <span class="text-red-500">*</span></label>
+                        <div class="mt-2">
+                          <input type="password" v-model="userForm.password" required class="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6" />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label class="block text-sm font-medium leading-6 text-gray-900">Country <span class="text-red-500">*</span></label>
+                      <div class="mt-2">
+                        <select v-model="userForm.country" class="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6">
+                          <option v-for="c in countries" :key="c" :value="c">{{ c }}</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <!-- Role selection (Admin-style checklist) -->
+                    <div class="border-t border-gray-200 pt-6 mt-6">
+                      <label class="block text-sm font-bold leading-6 text-gray-900 mb-2">Roles <span class="text-red-500">*</span></label>
+                      <div class="rounded-lg border border-gray-200 bg-gray-50 shadow-sm overflow-hidden divide-y divide-gray-100 max-h-[250px] overflow-y-auto p-3 space-y-1">
+                        <div
+                          v-for="role in roleList"
+                          :key="role.id"
+                          class="flex items-center py-2 px-2 hover:bg-gray-100 rounded-md transition-colors"
+                        >
+                          <input
+                            type="checkbox"
+                            :id="`role-${role.id}`"
+                            :checked="userForm.selectedRoleIds.includes(role.id)"
+                            @change="toggleRoleSelection(role)"
+                            class="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-600 transition-all cursor-pointer"
+                          />
+                          <label
+                            :for="`role-${role.id}`"
+                            class="text-sm font-semibold text-gray-700 hover:text-gray-900 cursor-pointer select-none ml-3"
+                          >
+                            {{ role.name }}
+                          </label>
+                        </div>
+
+                        <div v-if="roleList.length === 0" class="text-center py-8 text-sm text-gray-400 italic">
+                          No roles found. Create a role first.
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="bg-gray-50 px-4 py-3 sm:flex sm:flex-row-reverse sm:px-6 border-t border-gray-200">
+                    <button
+                      type="submit"
+                      class="inline-flex w-full justify-center items-center gap-2 rounded-md bg-primary-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-500 disabled:opacity-60 disabled:cursor-not-allowed sm:ml-3 sm:w-auto"
+                      :disabled="isSaving || !userForm.firstName || !userForm.lastName || !userForm.email || (!editingUser && !userForm.password)"
+                    >
+                      <svg
+                        v-if="isSaving"
+                        class="h-4 w-4 animate-spin text-white stroke-current"
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                      >
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke-width="4" />
+                        <path class="opacity-75 fill-current" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                      </svg>
+                      <span>{{ isSaving ? 'Saving...' : (editingUser ? 'Update User' : 'Invite User') }}</span>
+                    </button>
+                    <button type="button" class="mt-3 inline-flex w-full justify-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 sm:mt-0 sm:w-auto" @click="closeUserModal">Cancel</button>
+                  </div>
+                </form>
+
+              </DialogPanel>
+            </TransitionChild>
           </div>
         </div>
+      </Dialog>
+    </TransitionRoot>
 
-        <div class="px-6 py-5 bg-slate-50 border-t border-slate-100 flex justify-end space-x-3">
-          <button @click="closeUserModal" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50 transition-colors text-sm shadow-sm">Cancel</button>
-          <button @click="saveUser" :disabled="isSaving || !userForm.email || !userForm.firstName || !userForm.lastName" class="px-4 py-2.5 rounded-xl bg-primary-600 text-white font-bold hover:bg-primary-700 transition-colors text-sm shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
-            <template v-if="isSaving">
-              <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-              Saving...
-            </template>
-            <template v-else>
-              {{ editingUser ? 'Update User' : 'Invite User' }}
-            </template>
-          </button>
-        </div>
-      </div>
-    </div>
+    <!-- Add/Edit Role Modal (Admin-style with Permissions Configuration) -->
+    <TransitionRoot as="template" :show="isRoleModalOpen">
+      <Dialog as="div" class="relative z-50" @close="closeRoleModal">
+        <TransitionChild as="template" enter="ease-out duration-300" enter-from="opacity-0" enter-to="opacity-100" leave="ease-in duration-200" leave-from="opacity-100" leave-to="opacity-0">
+          <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" />
+        </TransitionChild>
 
-    <!-- Add/Edit Role Modal Overlay -->
-    <div v-if="isRoleModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm transition-opacity">
-      <div class="bg-white rounded-3xl shadow-xl border border-slate-100 w-full max-w-lg overflow-hidden transform transition-all">
-        <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
-          <h3 class="text-lg font-bold text-slate-900 tracking-tight">{{ editingRole ? 'Edit Role' : 'Create Role' }}</h3>
-          <button @click="closeRoleModal" class="text-slate-400 hover:text-slate-600 transition-colors">
-             <span class="sr-only">Close</span>
-             <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-             </svg>
-          </button>
-        </div>
-        
-        <div class="p-6 space-y-6">
-          <div>
-            <label class="block text-sm font-bold text-slate-700 mb-2">Role Name <span class="text-red-500">*</span></label>
-            <input v-model="roleForm.name" type="text" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all" placeholder="e.g., Support Staff" />
+        <div class="fixed inset-0 z-10 w-screen overflow-y-auto">
+          <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
+            <TransitionChild as="template" enter="ease-out duration-300" enter-from="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" enter-to="opacity-100 translate-y-0 sm:scale-100" leave="ease-in duration-200" leave-from="opacity-100 translate-y-0 sm:scale-100" leave-to="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95">
+              <DialogPanel class="relative transform overflow-hidden rounded-lg bg-white px-4 pb-4 pt-5 text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-5xl sm:p-6">
+
+                <!-- Header -->
+                <div class="mb-6">
+                  <DialogTitle as="h3" class="text-lg font-semibold leading-6 text-gray-900">
+                    {{ editingRole ? 'Edit Role' : 'Create Role' }}
+                  </DialogTitle>
+                  <p class="mt-1 text-sm text-gray-500">
+                    {{ editingRole ? 'Update the role name, description, and permissions.' : 'Define a new role with a name, description, and permissions.' }}
+                  </p>
+                </div>
+
+                <form @submit.prevent="saveRole" class="space-y-5">
+                  <!-- Name -->
+                  <div>
+                    <label for="role-name" class="block text-sm font-medium leading-6 text-gray-900">
+                      Role Name <span class="text-red-500">*</span>
+                    </label>
+                    <div class="mt-2">
+                      <input
+                        id="role-name"
+                        type="text"
+                        v-model="roleForm.name"
+                        required
+                        placeholder="e.g. Content Editor"
+                        class="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6"
+                      />
+                    </div>
+                  </div>
+
+                  <!-- Description -->
+                  <div>
+                    <label for="role-description" class="block text-sm font-medium leading-6 text-gray-900">
+                      Description
+                    </label>
+                    <div class="mt-2">
+                      <textarea
+                        id="role-description"
+                        v-model="roleForm.description"
+                        rows="3"
+                        placeholder="Brief description of this role's responsibilities..."
+                        class="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6 resize-none"
+                      />
+                    </div>
+                  </div>
+
+                  <!-- Permissions Configuration -->
+                  <div class="mt-8 pt-6 border-t border-gray-200">
+                    <div class="sm:flex sm:items-center sm:justify-between mb-4">
+                      <div>
+                        <h3 class="text-lg font-medium leading-6 text-gray-900">Permissions Configuration</h3>
+                        <p class="mt-1 text-sm text-gray-500">Toggle granular permissions. Checked cards indicate assigned permissions.</p>
+                      </div>
+                      <div class="mt-4 sm:ml-16 sm:mt-0 sm:flex-none">
+                        <button
+                          type="button"
+                          @click="toggleAllPermissions"
+                          class="inline-flex rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 transition-colors"
+                        >
+                          {{ areAllPermissionsSelected ? 'Deselect All' : 'Select All' }}
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- Search -->
+                    <div class="relative rounded-md shadow-sm mb-6">
+                      <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                        <MagnifyingGlassIcon class="h-5 w-5 text-gray-400" aria-hidden="true" />
+                      </div>
+                      <input
+                        type="text"
+                        v-model="permissionSearchQuery"
+                        class="block w-full rounded-md border-0 py-2.5 pl-10 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6"
+                        placeholder="Search permissions by name or concept (e.g., 'publish')..."
+                      />
+                    </div>
+
+                    <!-- Groups List -->
+                    <div class="space-y-6 max-h-[40vh] overflow-y-auto pr-2 custom-scrollbar">
+                      <div v-for="group in filteredPermissionGroups" :key="group.systemName" class="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+                        <!-- Group Header -->
+                        <div class="flex items-center justify-between border-b border-gray-100 bg-gray-50 px-4 py-3 sm:px-6">
+                          <div class="flex items-center gap-3">
+                            <div class="h-2 w-2 rounded-full bg-primary-600"></div>
+                            <h4 class="text-base font-bold text-gray-900">{{ group.friendlyName }}</h4>
+                            <span class="inline-flex items-center rounded-full bg-primary-50 px-2.5 py-0.5 text-xs font-medium text-primary-700 ring-1 ring-inset ring-primary-700/10">
+                              {{ getActiveCount(group) }} / {{ group.subPermissions.length }} active
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            @click="toggleGroup(group)"
+                            class="text-sm font-semibold text-primary-600 hover:text-primary-500"
+                          >
+                            {{ isGroupFullySelected(group) ? 'Deselect Group' : 'Select Group' }}
+                          </button>
+                        </div>
+
+                        <!-- Sub Permissions Grid -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 sm:p-6">
+                          <label
+                            v-for="sub in group.subPermissions"
+                            :key="sub.id"
+                            class="relative flex cursor-pointer rounded-lg border bg-white p-4 shadow-sm hover:bg-gray-50 focus:outline-none transition-all"
+                            :class="[roleForm.permissions.includes(sub.systemName) ? 'border-primary-600 ring-1 ring-primary-600' : 'border-gray-200']"
+                          >
+                            <div class="flex w-full items-start">
+                              <div class="flex h-6 items-center">
+                                <input
+                                  type="checkbox"
+                                  :value="sub.systemName"
+                                  :checked="roleForm.permissions.includes(sub.systemName)"
+                                  @change="toggleSubPermission(group.systemName, sub.systemName)"
+                                  class="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-600"
+                                />
+                              </div>
+                              <div class="ml-3 flex flex-col">
+                                <span class="block text-sm font-medium" :class="[roleForm.permissions.includes(sub.systemName) ? 'text-primary-900' : 'text-gray-900']">
+                                  {{ sub.friendlyName }}
+                                </span>
+                                <span class="block text-xs mt-1 text-gray-500">
+                                  {{ sub.systemName }}
+                                </span>
+                              </div>
+                            </div>
+                          </label>
+                        </div>
+                      </div>
+
+                      <div v-if="filteredPermissionGroups.length === 0" class="text-center py-12">
+                        <p class="text-sm text-gray-500">No permissions found matching your search.</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Footer actions -->
+                  <div class="mt-6 flex items-center justify-end gap-x-3 pt-4 border-t border-gray-100">
+                    <button
+                      type="button"
+                      @click="closeRoleModal"
+                      :disabled="isSaving"
+                      class="text-sm font-semibold leading-6 text-gray-900 px-4 py-2 hover:bg-gray-50 rounded-md transition-colors disabled:opacity-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      :disabled="isSaving || !roleForm.name.trim()"
+                      class="inline-flex items-center rounded-md bg-primary-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                    >
+                      <svg v-if="isSaving" class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      {{ isSaving ? 'Saving...' : (editingRole ? 'Save Changes' : 'Create Role') }}
+                    </button>
+                  </div>
+                </form>
+              </DialogPanel>
+            </TransitionChild>
           </div>
-
-          <div>
-            <label class="block text-sm font-bold text-slate-700 mb-2">Description</label>
-            <textarea v-model="roleForm.description" rows="3" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all resize-none" placeholder="Briefly describe what this role can do..."></textarea>
-          </div>
-
-          <div>
-            <label class="block text-sm font-bold text-slate-700 mb-2">Permissions</label>
-            <VueMultiselect
-              v-model="roleForm.permissions"
-              :options="PartnerPermissions"
-              :multiple="true"
-              group-values="subPermissions"
-              group-label="friendlyName"
-              :group-select="true"
-              placeholder="Select permissions"
-              track-by="id"
-              label="friendlyName"
-              :close-on-select="false"
-              class="multiselect-custom"
-            >
-              <template #selection="{ values, isOpen }">
-                <span class="text-sm text-slate-600 font-medium" v-if="values.length" v-show="!isOpen">
-                  {{ values.length }} permission(s) selected
-                </span>
-              </template>
-            </VueMultiselect>
-          </div>
         </div>
-
-        <div class="px-6 py-5 bg-slate-50 border-t border-slate-100 flex justify-end space-x-3">
-          <button @click="closeRoleModal" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50 transition-colors text-sm shadow-sm">Cancel</button>
-          <button @click="saveRole" :disabled="!roleForm.name" class="px-4 py-2.5 rounded-xl bg-primary-600 text-white font-bold hover:bg-primary-700 transition-colors text-sm shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
-            {{ editingRole ? 'Save Changes' : 'Create Role' }}
-          </button>
-        </div>
-      </div>
-    </div>
+      </Dialog>
+    </TransitionRoot>
 
   </div>
 </template>
 
 <script setup lang="ts">
 
-import { 
-  UserPlusIcon, 
-  MagnifyingGlassIcon, 
-  EllipsisHorizontalIcon,
+import {
+  UserPlusIcon,
+  MagnifyingGlassIcon,
   ShieldCheckIcon,
   PencilSquareIcon,
-  TrashIcon
+  TrashIcon,
+  XMarkIcon
 } from '@heroicons/vue/24/outline'
+import { Dialog, DialogPanel, DialogTitle, TransitionChild, TransitionRoot } from '@headlessui/vue'
 import { usePartnerAuthStore } from '~/stores/partner-auth'
-import VueMultiselect from 'vue-multiselect'
-import 'vue-multiselect/dist/vue-multiselect.css'
 import type { Role, AdminUser, Permission } from "~/models";
 import { isEmpty, debounce } from "lodash-es";
 
@@ -439,23 +595,6 @@ const roleList = ref<Role[]>([]);
 const userList = ref<AdminUser[]>([]);
 const permissionList = ref<Permission[]>([]);
 
-const permissionMap = computed(() => {
-  const map = new Map<string, string>();
-  permissionList.value.forEach(group => {
-    map.set(group.systemName, group.friendlyName);
-    if (group.subPermissions) {
-      group.subPermissions.forEach(sub => {
-        map.set(sub.systemName, sub.friendlyName);
-      });
-    }
-  });
-  return map;
-});
-
-const getPermissionFriendlyName = (systemName: string) => {
-  return permissionMap.value.get(systemName) || systemName;
-};
-
 const onRolePageChange = async (pageNumber: number) => {
   roleFilters.pageNo = pageNumber;
 
@@ -495,6 +634,7 @@ const getPermissions = async () => {
     }
 
  }
+
 const getPaginatedRoles = async () => {
 
     isRoleShimmerLoading.value = true;
@@ -542,66 +682,12 @@ const getPaginatedUsers = async () => {
 }
 
 
-
-// Permissions Definition
-const PartnerPermissions = ref([
-  {
-      "systemName": "api.manage",
-      "friendlyName": "Manage API Keys",
-      "subPermissions": [
-          { "id": 1, "systemName": "api.keys.create", "friendlyName": "Create API Keys" },
-          { "id": 2, "systemName": "api.keys.revoke", "friendlyName": "Revoke API Key" },
-          { "id": 3, "systemName": "api.keys.delete", "friendlyName": "Delete API Key" }
-      ]
-  },
-  {
-      "systemName": "subscribers.manage",
-      "friendlyName": "Manage Subscribers",
-      "subPermissions": [
-          { "id": 4, "systemName": "subscribers.create", "friendlyName": "Create Subscriber" },
-          { "id": 5, "systemName": "subscribers.bulk_upload", "friendlyName": "Upload Bulk Subscribers via Excel/CSV" },
-          { "id": 6, "systemName": "subscribers.update", "friendlyName": "Update Subscriber" },
-          { "id": 7, "systemName": "subscribers.delete", "friendlyName": "Delete Subscriber" }
-      ]
-  },
-  {
-      "systemName": "settings.manage",
-      "friendlyName": "Manage Settings",
-      "subPermissions": [
-          { "id": 8, "systemName": "settings.update", "friendlyName": "Update Settings" }
-      ]
-  },
-  {
-      "systemName": "users.manage",
-      "friendlyName": "Manage Users",
-      "subPermissions": [
-          { "id": 9, "systemName": "users.create", "friendlyName": "Create/Invite User" },
-          { "id": 10, "systemName": "users.edit", "friendlyName": "Edit User" },
-          { "id": 11, "systemName": "users.delete", "friendlyName": "Delete User" }
-      ]
-  },
-  {
-      "systemName": "reports.manage",
-      "friendlyName": "Manage Reports",
-      "subPermissions": [
-          { "id": 12, "systemName": "reports.view", "friendlyName": "View Reports" },
-          { "id": 13, "systemName": "reports.export", "friendlyName": "Export Report Data" }
-      ]
-  }
-])
-
-// Helper to get permission objects by ID
-const allPerms = PartnerPermissions.value.flatMap(p => p.subPermissions)
-const getPerms = (ids: number[]) => allPerms.filter(p => ids.includes(p.id))
-
-
- 
-const deleteUser =  async (id: string) => {
+ const deleteUser =  async (id: string) => {
 
 try {
 
     let isSuccessful = await deletePartnerAdminUser(id);
-    
+
     if (isSuccessful) {
       $toast.success('User deleted successfully!');
        await getPaginatedUsers();
@@ -612,60 +698,77 @@ try {
   } catch (error) {
     $toast.error('An error occurred while deleting user');
   }
-  
+
 }
 
 // User Modal State
 const isUserModalOpen = ref(false)
 const editingUser = ref<AdminUser | null>(null)
-const userForm = reactive({
+const userForm = ref({
   firstName: '',
   lastName: '',
   username: '',
   email: '',
-  password: '',
   phoneNumber: '',
-  country: null as any,
-  roles: [] as Role[]
+  password: '',
+  country: 'Ghana',
+  selectedRoleIds: [] as string[]
 })
 
 const countries = [
-  { name: 'Ghana', code: 'GH' },
-  { name: 'Nigeria', code: 'NG' },
-  { name: 'United Kingdom', code: 'GB' },
-  { name: 'United States', code: 'US' },
-  { name: 'Canada', code: 'CA' },
-  { name: 'Germany', code: 'DE' },
-  { name: 'South Africa', code: 'ZA' },
-  { name: 'Kenya', code: 'KE' }
+  'Ghana',
+  'Nigeria',
+  'United Kingdom',
+  'United States',
+  'Canada',
+  'Germany',
+  'South Africa',
+  'Kenya'
 ]
+
+const generateUsername = (firstName: string, lastName: string): string => {
+  const rand = Math.floor(100 + Math.random() * 900)
+  return `${firstName}_${lastName}_${rand}`.toLowerCase().replace(/\s+/g, '')
+}
+
+const toggleRoleSelection = (role: Role) => {
+  const isCurrentlySelected = userForm.value.selectedRoleIds.includes(role.id)
+  if (isCurrentlySelected) {
+    userForm.value.selectedRoleIds = userForm.value.selectedRoleIds.filter(id => id !== role.id)
+  } else {
+    userForm.value.selectedRoleIds = [...userForm.value.selectedRoleIds, role.id]
+  }
+}
 
 const openUserModal = () => {
   editingUser.value = null
-  userForm.firstName = ''
-  userForm.lastName = ''
-  userForm.username = ''
-  userForm.email = ''
-  userForm.password = ''
-  userForm.phoneNumber = ''
-  userForm.country = countries.find(c => c.code === 'GH') || null
-  userForm.roles = []
+  userForm.value = {
+    firstName: '',
+    lastName: '',
+    username: '',
+    email: '',
+    phoneNumber: '',
+    password: '',
+    country: 'Ghana',
+    selectedRoleIds: []
+  }
   isUserModalOpen.value = true
 }
 
 const editUser = (user: AdminUser) => {
   editingUser.value = user
-  userForm.firstName = user.firstName
-  userForm.lastName = user.lastName
-  userForm.username = user.email.split('@')[0] // Fallback if username not in model
-  userForm.email = user.email
-  userForm.password = ''
-  userForm.phoneNumber = user.phoneNumber ?? ''
-  userForm.country = countries.find(c => c.name === 'Ghana') || null // Default or map if exists
-  
-  // Map roles from strings/IDs to Role objects
-  userForm.roles = roleList.value.filter(r => user.roles.some((ur: any) => ur === r.name || ur === r.id))
-  
+  userForm.value = {
+    firstName: user.firstName,
+    lastName: user.lastName,
+    username: user.email.split('@')[0], // Fallback if username not in model
+    email: user.email,
+    phoneNumber: user.phoneNumber ?? '',
+    password: '',
+    country: 'Ghana',
+    selectedRoleIds: roleList.value
+      .filter(r => (user.roles ?? []).some((ur: any) => ur === r.name || ur === r.id))
+      .map(r => r.id)
+  }
   isUserModalOpen.value = true
 }
 
@@ -674,22 +777,33 @@ const closeUserModal = () => {
 }
 
 const saveUser = async () => {
+  if (!userForm.value.username?.trim()) {
+    userForm.value.username = generateUsername(userForm.value.firstName, userForm.value.lastName)
+  }
+
+  if (!userForm.value.firstName || !userForm.value.lastName || !userForm.value.email || (!editingUser.value && !userForm.value.password)) {
+    $toast.error('Please fill in all required fields');
+    return;
+  }
+
   isSaving.value = true
-  
+
+  const selectedRoles = roleList.value.filter(r => userForm.value.selectedRoleIds.includes(r.id))
+
   const payload = {
-    firstName: userForm.firstName,
-    lastName: userForm.lastName,
-    username: userForm.username,
-    email: userForm.email,
-    password: userForm.password,
-    phoneNumber: userForm.phoneNumber,
-    country: userForm.country?.name,
-    roles: userForm.roles.map(r => r.name) // Assuming API expects role names
+    firstName: userForm.value.firstName,
+    lastName: userForm.value.lastName,
+    username: userForm.value.username,
+    email: userForm.value.email,
+    password: userForm.value.password,
+    phoneNumber: userForm.value.phoneNumber,
+    country: userForm.value.country,
+    roles: selectedRoles.map(r => r.name) // Map ids back to role names for the API
   }
 
   try {
     let isSuccessful = false
-    
+
     if (editingUser.value) {
       isSuccessful = await updatePartnerAdminUser(payload, editingUser.value.id)
     } else {
@@ -712,42 +826,138 @@ const saveUser = async () => {
 
 // Role Modal State
 const isRoleModalOpen = ref(false)
-const editingRole = ref<any>(null)
-const roleForm = reactive({
+const editingRole = ref<Role | null>(null)
+const roleForm = ref({
   name: '',
   description: '',
-  permissions: [] as any[]
+  permissions: [] as string[]
 })
+
+const permissionSearchQuery = ref('');
+
+const filteredPermissionGroups = computed(() => {
+  if (!permissionSearchQuery.value) return permissionList.value;
+  const lowerQuery = permissionSearchQuery.value.toLowerCase();
+
+  return permissionList.value.map(group => {
+    const matchingSubs = group.subPermissions.filter(sub =>
+      sub.friendlyName.toLowerCase().includes(lowerQuery) ||
+      sub.systemName.toLowerCase().includes(lowerQuery)
+    );
+
+    if (group.friendlyName.toLowerCase().includes(lowerQuery) || group.systemName.toLowerCase().includes(lowerQuery)) {
+        return group;
+    }
+
+    if (matchingSubs.length > 0) {
+      return { ...group, subPermissions: matchingSubs };
+    }
+    return null;
+  }).filter(Boolean) as Permission[];
+});
+
+const getActiveCount = (group: Permission) => {
+  return group.subPermissions.filter(sub => roleForm.value.permissions.includes(sub.systemName)).length;
+};
+
+const isGroupFullySelected = (group: Permission) => {
+  return group.subPermissions.length > 0 && getActiveCount(group) === group.subPermissions.length;
+};
+
+const toggleGroup = (group: Permission) => {
+  if (isGroupFullySelected(group)) {
+    // Deselect all
+    const subNames = group.subPermissions.map(sub => sub.systemName);
+    roleForm.value.permissions = roleForm.value.permissions.filter(p => !subNames.includes(p) && p !== group.systemName);
+  } else {
+    // Select all missing
+    const subNames = group.subPermissions.map(sub => sub.systemName);
+    const newPerms = new Set(roleForm.value.permissions);
+
+    // Add parent first
+    newPerms.add(group.systemName);
+    subNames.forEach(name => newPerms.add(name));
+
+    roleForm.value.permissions = Array.from(newPerms);
+  }
+};
+
+const areAllPermissionsSelected = computed(() => {
+  const allSubs = permissionList.value.flatMap(g => g.subPermissions);
+  if (allSubs.length === 0) return false;
+  return allSubs.every(sub => roleForm.value.permissions.includes(sub.systemName));
+});
+
+const toggleAllPermissions = () => {
+  if (areAllPermissionsSelected.value) {
+    roleForm.value.permissions = [];
+  } else {
+    const newPerms = new Set<string>();
+    permissionList.value.forEach(g => {
+      newPerms.add(g.systemName);
+      g.subPermissions.forEach(sub => newPerms.add(sub.systemName));
+    });
+    roleForm.value.permissions = Array.from(newPerms);
+  }
+};
+
+const toggleSubPermission = (groupSystemName: string, subSystemName: string) => {
+  const isSelected = roleForm.value.permissions.includes(subSystemName);
+  if (isSelected) {
+    // Deselect
+    roleForm.value.permissions = roleForm.value.permissions.filter(p => p !== subSystemName);
+
+    // Check if we should also remove the parent
+    const group = permissionList.value.find(g => g.systemName === groupSystemName);
+    if (group) {
+      const remainingChildren = group.subPermissions.filter(sub => roleForm.value.permissions.includes(sub.systemName));
+      if (remainingChildren.length === 0) {
+        roleForm.value.permissions = roleForm.value.permissions.filter(p => p !== groupSystemName);
+      }
+    }
+  } else {
+    // Select
+    const updatedPerms = [...roleForm.value.permissions];
+    if (!updatedPerms.includes(groupSystemName)) {
+      updatedPerms.push(groupSystemName); // Push parent first
+    }
+    updatedPerms.push(subSystemName); // Then push child
+    roleForm.value.permissions = updatedPerms;
+  }
+};
 
 const openRoleModal = () => {
   editingRole.value = null
-  roleForm.name = ''
-  roleForm.description = ''
-  roleForm.permissions = []
+  roleForm.value = {
+    name: '',
+    description: '',
+    permissions: []
+  }
+  permissionSearchQuery.value = ''
   isRoleModalOpen.value = true
 }
 
 const editRole = (role: Role) => {
   editingRole.value = role
-  roleForm.name = role.name
-  roleForm.description = role.description ?? ''
-  
-  // Map permission system names (strings) from API to multiselect objects
-  const allSubPerms = PartnerPermissions.value.flatMap(p => p.subPermissions)
-  roleForm.permissions = allSubPerms.filter(p => role.permissions.includes(p.systemName))
-  
+  roleForm.value = {
+    name: role.name,
+    description: role.description ?? '',
+    permissions: [...(role.permissions ?? [])] // systemNames already stored as strings
+  }
+  permissionSearchQuery.value = ''
   isRoleModalOpen.value = true
 }
 
 const closeRoleModal = () => {
+  if (isSaving.value) return
   isRoleModalOpen.value = false
 }
 
 /** Builds the API-ready payload: permissions as a string list of systemNames */
 const buildRolePayload = () => ({
-  name: roleForm.name,
-  description: roleForm.description,
-  permissions: roleForm.permissions.map((p: any) => p.systemName) as string[]
+  name: roleForm.value.name,
+  description: roleForm.value.description,
+  permissions: [...roleForm.value.permissions] as string[]
 })
 
 const saveRole = async () => {
@@ -761,7 +971,7 @@ const saveRole = async () => {
 
   try {
     let isSuccessful = false
-    
+
     if (editingRole.value) {
       isSuccessful = await updatePartnerRole(payload, editingRole.value.id);
     } else {
@@ -796,8 +1006,8 @@ const deleteRole = async (id: string) => {
 
   } catch (error) {
     $toast.error('An error occurred while deleting role');
-  } 
-  
+  }
+
 }
 
 const applyFiltersFromQuery = () => {
@@ -826,25 +1036,15 @@ const applyFiltersFromQuery = () => {
 
 </script>
 
-<style>
-.multiselect-custom .multiselect__tags {
-  @apply min-h-[42px] border-gray-300 rounded-md pt-2;
+<style scoped>
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
 }
-.multiselect-custom .multiselect__input,
-.multiselect-custom .multiselect__input:focus {
-  @apply border-none shadow-none ring-0 focus:ring-0 focus:border-transparent bg-transparent !important;
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
 }
-.multiselect-custom .multiselect__option--highlight {
-  @apply bg-primary-600 text-white;
-}
-.multiselect-custom .multiselect__option--highlight::after {
-  @apply bg-primary-600 text-white;
-}
-/* Hierarchy display */
-.multiselect-custom .multiselect__option--group {
-  @apply font-bold bg-slate-50 text-slate-900 text-xs uppercase tracking-wider py-2.5;
-}
-.multiselect-custom .multiselect__option:not(.multiselect__option--group) {
-  @apply pl-8 text-sm font-medium text-slate-700;
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 20px;
 }
 </style>
