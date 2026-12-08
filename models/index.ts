@@ -538,6 +538,29 @@ export interface CommercialPartner extends BaseEntityModel {
     subAccountEnabled: boolean;
     requireTwoFactorAuth: boolean;
     createdAt: string;
+    /** Billing cycle of the partner's own (inherited) subscription, e.g. Annual / Monthly. */
+    defaultBillingCycle?: string;
+    /** Start date of the partner account's subscription — inherited by new subscribers. */
+    subscriptionStartDate?: string;
+    /** Expiry date of the partner account's subscription — the ceiling for inherited access. */
+    subscriptionEndDate?: string;
+}
+
+/**
+ * How a subscriber added by a partner admin receives subscription access.
+ *
+ * - `full`     → inherits the partner account's full subscription window (start → end)
+ * - `duration` → a shorter window that must sit inside the partner's subscription period
+ */
+export type PartnerSubscriptionGrantMode = 'full' | 'duration';
+
+/** Payload sent to `partners/create-subscriber` for the subscription grant choice. */
+export interface PartnerSubscriberGrantPayload {
+    subscriptionGrantMode: PartnerSubscriptionGrantMode;
+    subscriptionStartDate: string;
+    subscriptionEndDate: string;
+    durationInDays: number | null;
+    inheritsPartnerSubscription: boolean;
 }
 
 export interface UserAccountMetaData {
