@@ -52,12 +52,9 @@
                   <li
                     v-for="(wizardStep, index) in wizardSteps"
                     :key="wizardStep.id"
-                    :class="[
-                      'relative flex flex-col items-center',
-                      index < wizardSteps.length - 1 ? 'flex-1' : 'w-7 flex-none'
-                    ]"
+                    class="relative flex min-w-0 flex-1 flex-col items-center"
                   >
-                    <!-- Connector runs between circles only, never behind the label text -->
+                    <!-- Connector spans between circle centres only, never behind label text -->
                     <div
                       v-if="index < wizardSteps.length - 1"
                       class="absolute left-1/2 top-3.5 hidden h-0.5 w-full sm:block"
@@ -82,7 +79,7 @@
 
                     <span
                       :class="[
-                        'mt-2 hidden max-w-full px-1 text-center text-[11px] font-semibold leading-tight sm:block',
+                        'mt-2 hidden w-full px-1 text-center text-[11px] font-semibold leading-tight sm:block',
                         currentStep >= wizardStep.step ? 'text-primary-700' : 'text-slate-500'
                       ]"
                     >
