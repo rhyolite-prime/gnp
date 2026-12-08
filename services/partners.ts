@@ -163,7 +163,7 @@ export async function updatePartnerSettings(file?: File, requireTwoFactorAuth?: 
 
 export async function getPartnerAdminPermissions() {
  
-    const response = await gnpAdminUserHttpClient<BaseApiResponse<Permission[]>>('partners/get-all-permissions', "");
+    const response = await partnerHttpClient<BaseApiResponse<Permission[]>>('partners/get-all-permissions', "");
     return response.result;
 }
 

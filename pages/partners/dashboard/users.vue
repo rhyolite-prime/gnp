@@ -488,7 +488,7 @@ const getPermissions = async () => {
 
     try {
 
-        permissionList.value = await getAdminPermissions();
+        permissionList.value = await getPartnerAdminPermissions();
 
     } catch (error) {
         $toast.error('Unable to fetch permissions !');
