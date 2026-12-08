@@ -765,8 +765,12 @@ const editUser = (user: AdminUser) => {
     phoneNumber: user.phoneNumber ?? '',
     password: '',
     country: 'Ghana',
+    // Roles may arrive as ids, names, or { id, name } objects — match on either.
     selectedRoleIds: roleList.value
-      .filter(r => (user.roles ?? []).some((ur: any) => ur === r.name || ur === r.id))
+      .filter(r => (user.roles ?? []).some((ur: any) => {
+        if (ur && typeof ur === 'object') return ur.id === r.id || ur.name === r.name
+        return ur === r.id || ur === r.name
+      }))
       .map(r => r.id)
   }
   isUserModalOpen.value = true
@@ -788,7 +792,11 @@ const saveUser = async () => {
 
   isSaving.value = true
 
-  const selectedRoles = roleList.value.filter(r => userForm.value.selectedRoleIds.includes(r.id))
+  // Only send ids that still exist in the current role list, so a role deleted in
+  // another tab cannot end up in the payload.
+  const selectedRoleIds = roleList.value
+    .filter(r => userForm.value.selectedRoleIds.includes(r.id))
+    .map(r => r.id)
 
   const payload = {
     firstName: userForm.value.firstName,
@@ -798,7 +806,7 @@ const saveUser = async () => {
     password: userForm.value.password,
     phoneNumber: userForm.value.phoneNumber,
     country: userForm.value.country,
-    roles: selectedRoles.map(r => r.name) // Map ids back to role names for the API
+    roles: selectedRoleIds // API expects a string list of role ids
   }
 
   try {
