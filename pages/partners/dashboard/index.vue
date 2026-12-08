@@ -310,17 +310,25 @@
                <div class="absolute -right-10 -top-10 w-40 h-40 bg-white/5 rounded-full blur-2xl"></div>
                <div class="absolute -left-10 -bottom-10 w-40 h-40 bg-primary-600/20 rounded-full blur-2xl"></div>
                <div class="relative z-10">
-                 <div class="text-xs font-black uppercase tracking-widest text-primary-400 mb-1">Corporate Premium</div>
+                 <div class="text-xs font-black uppercase tracking-widest text-primary-400 mb-1">{{ partnerWindow.planName || 'Partner Subscription' }}</div>
                  <div class="text-3xl font-extrabold mb-6 tracking-tight">{{ partnerName }}</div>
                  
                  <div class="space-y-4 mb-8">
                    <div class="flex justify-between items-center text-sm border-b border-white/10 pb-3">
                      <span class="text-slate-400 font-medium">Billing Cycle</span>
-                     <span class="font-bold">Annual</span>
+                     <span class="font-bold">{{ partnerWindow.billingCycle || '—' }}</span>
                    </div>
                    <div class="flex justify-between items-center text-sm border-b border-white/10 pb-3">
-                     <span class="text-slate-400 font-medium">Next Renewal</span>
-                     <span class="font-bold">Dec 15, 2026</span>
+                     <span class="text-slate-400 font-medium">Subscription Start</span>
+                     <span class="font-bold">{{ formatPartnerDate(partnerWindow.startDate) }}</span>
+                   </div>
+                   <div class="flex justify-between items-center text-sm border-b border-white/10 pb-3">
+                     <span class="text-slate-400 font-medium">Subscription Ends</span>
+                     <span class="font-bold">{{ formatPartnerDate(partnerWindow.endDate) }}</span>
+                   </div>
+                   <div class="flex justify-between items-center text-sm border-b border-white/10 pb-3">
+                     <span class="text-slate-400 font-medium">Days Remaining</span>
+                     <span class="font-bold">{{ partnerWindowDaysRemaining }}</span>
                    </div>
                    <div class="flex justify-between items-center text-sm">
                      <span class="text-slate-400 font-medium">Licenses Used</span>
@@ -394,6 +402,8 @@
        <PartnerSubscriberModal 
          v-if="isSubscriberModalOpen" 
          :subscriber="selectedSubscriber"
+         :partner="commercialPartnerInfo"
+         :remaining-quota="partnerOverviewStats?.remainingQuota"
          @close="closeModal" 
          @save="savePartnerSubscriber"
          :loading="isSaving"
@@ -474,8 +484,13 @@ import {
 } from '@heroicons/vue/24/outline'
 
 import { usePartnerAuthStore } from '~/stores/partner-auth';
-import type { PartnerSubscriber, PartnerStats } from "~/models";
+import type { PartnerSubscriber, PartnerStats, CommercialPartner } from "~/models";
 import { isEmpty, debounce } from "lodash-es";
+import {
+  resolvePartnerSubscriptionWindow,
+  remainingPartnerDays,
+  formatPartnerDate,
+} from "~/utils/partnerSubscriptionWindow";
 const { $toast } = useNuxtApp();
 
 definePageMeta({
@@ -520,6 +535,7 @@ const selectedSubscriber = ref<PartnerSubscriber | null>(null)
 const isSubscriptionModalOpen = ref(false)
 const subscriberToView = ref<PartnerSubscriber | null>(null)
 const partnerOverviewStats = ref<PartnerStats | null>(null)
+const commercialPartnerInfo = ref<CommercialPartner | null>(null)
 const showUploadModal = ref(false);
 const isUploading = ref(false);
 const uploadProgress = ref(0);
@@ -667,6 +683,18 @@ const getPaginatedPartnerSubscribers = async () => {
     }
 
  }
+
+ const getCommercialPartnerInfo = async () => {
+
+    try {
+
+        commercialPartnerInfo.value = await getPartnerDetails();
+
+    } catch (error) {
+        console.error('Unable to fetch partner details', error);
+    }
+
+ }
  const closeModal = () => {
   isSubscriberModalOpen.value = false
 }
@@ -701,7 +729,10 @@ const savePartnerSubscriber = async (subscriberData: any) => {
       $toast.success('Subscriber updated successfully');
     } else {
       await createCommercialPartnerSubscriber(subscriberData);
-      $toast.success('Subscriber added successfully');
+      const grantedUntil = subscriberData?.subscriptionEndDate
+        ? ` Access granted until ${standardDateFormat(subscriberData.subscriptionEndDate)}.`
+        : '';
+      $toast.success(`Subscriber added successfully.${grantedUntil}`);
     }
     
     isSubscriberModalOpen.value = false;
@@ -831,6 +862,10 @@ const partnerDomain = computed(() => {
   return partnerName.value.toLowerCase().replace(/\s+/g, '') + '.com'
 })
 
+// The partner account's own subscription window — every subscriber grant is bounded by it.
+const partnerWindow = computed(() => resolvePartnerSubscriptionWindow(commercialPartnerInfo.value))
+const partnerWindowDaysRemaining = computed(() => remainingPartnerDays(partnerWindow.value))
+
 
 const getStatusColor = (status: string) => {
   switch(status) {
@@ -899,6 +934,7 @@ const activateSubscriber = async (subscriber: PartnerSubscriber) => {
     
     await getPaginatedPartnerSubscribers();
     await getParterOverviewStats();
+    await getCommercialPartnerInfo();
 
     document.addEventListener('click', handleOutsideClick);
   });
