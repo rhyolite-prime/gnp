@@ -186,6 +186,40 @@ export interface PartnerSigninResponseModel {
     requestId: string;
 }
 
+/**
+ * Result of `POST auth/verify-partner-invitation` — the invitation an admin user
+ * opens from `/partner/accept-invitation/{token}` before setting a password.
+ */
+export interface PartnerInvitationVerification {
+    invitationId: string;
+    partnerId: string;
+    partnerName: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    /** e.g. "Pending" — anything other than pending means it can no longer be accepted. */
+    status: string;
+    expiresAt: string;
+}
+
+/** Result of `POST auth/accept-partner-invitation`. */
+export interface PartnerInvitationAcceptance {
+    id: string;
+    invitationId: string;
+    partnerId: string;
+    partnerName: string;
+    email: string;
+    status: string;
+    acceptedAt: string;
+    requireTwoFactorAuth: boolean;
+}
+
+export interface AcceptPartnerInvitationPayload {
+    token: string;
+    password: string;
+    confirmPassword: string;
+}
+
 export interface AffiliateSigninResponseModel {
     affiliateNo: string;
     affiliateEmail: string;
