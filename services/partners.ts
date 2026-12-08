@@ -49,7 +49,7 @@ export async function activateCommercialPartnerApiKey(keyId: string) {
 }
 
 export async function deleteCommercialPartnerApiKey(keyId: string) {
-    const response = await partnerHttpClient<BaseApiResponse<object>>(`partners/update-partner-api-key?id=${keyId}`, "", {
+    const response = await partnerHttpClient<BaseApiResponse<object>>(`partners/delete-partner-api-key?id=${keyId}`, "", {
         method: "delete",
     });
     return response.success;

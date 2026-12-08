@@ -989,6 +989,7 @@ const saveRole = async () => {
     $toast.error('An error occurred while saving role')
   } finally {
     isSaving.value = false
+    isRoleModalOpen.value = false
   }
 }
 
