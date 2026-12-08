@@ -428,15 +428,13 @@ const getPaginatedRoles = async () => {
 
     try {
 
-        permissionList.value = await getAdminPermissions();
+        permissionList.value = await getPartnerAdminPermissions();
 
     } catch (error) {
         $toast.error('Unable to fetch permissions !');
     }
 
  }
-
- 
 
 // Filters
 const showFilters = ref(false)

@@ -132,7 +132,7 @@
            <thead>
              <tr class="bg-slate-50/80 border-b border-slate-100 text-slate-500 text-xs uppercase tracking-wider font-bold">
                <th class="px-6 py-4">User</th>
-               <th class="px-6 py-4">Username</th>
+               <th class="px-6 py-4">Phone No</th>
                <th class="px-6 py-4">Role</th>
                <th class="px-6 py-4">Status</th>
                <th class="px-6 py-4 text-right">Actions</th>
@@ -180,7 +180,7 @@
                  </td>
                  <td class="px-6 py-4">
                    <span class="inline-flex items-center px-2.5 py-1 text-xs font-bold">
-                     {{ user.username }}
+                     {{ user.phoneNumber }}
                    </span>
                  </td>
                  <td class="px-6 py-4">
@@ -384,7 +384,7 @@ import {
 import { usePartnerAuthStore } from '~/stores/partner-auth'
 import VueMultiselect from 'vue-multiselect'
 import 'vue-multiselect/dist/vue-multiselect.css'
-import type { Role, AdminUser } from "~/models";
+import type { Role, AdminUser, Permission } from "~/models";
 import { isEmpty, debounce } from "lodash-es";
 
 const partnerAuthStore = usePartnerAuthStore();
@@ -437,6 +437,24 @@ const userPaginationParams = reactive({
 
 const roleList = ref<Role[]>([]);
 const userList = ref<AdminUser[]>([]);
+const permissionList = ref<Permission[]>([]);
+
+const permissionMap = computed(() => {
+  const map = new Map<string, string>();
+  permissionList.value.forEach(group => {
+    map.set(group.systemName, group.friendlyName);
+    if (group.subPermissions) {
+      group.subPermissions.forEach(sub => {
+        map.set(sub.systemName, sub.friendlyName);
+      });
+    }
+  });
+  return map;
+});
+
+const getPermissionFriendlyName = (systemName: string) => {
+  return permissionMap.value.get(systemName) || systemName;
+};
 
 const onRolePageChange = async (pageNumber: number) => {
   roleFilters.pageNo = pageNumber;
@@ -466,6 +484,17 @@ const onUserPageChange = async (pageNumber: number) => {
   await getPaginatedUsers();
 };
 
+const getPermissions = async () => {
+
+    try {
+
+        permissionList.value = await getAdminPermissions();
+
+    } catch (error) {
+        $toast.error('Unable to fetch permissions !');
+    }
+
+ }
 const getPaginatedRoles = async () => {
 
     isRoleShimmerLoading.value = true;
@@ -788,7 +817,8 @@ const applyFiltersFromQuery = () => {
  onMounted(async () => {
   applyFiltersFromQuery();
 
-  await Promise.all([
+   await Promise.all([
+    getPermissions(),
     getPaginatedRoles(),
     getPaginatedUsers()
   ]);

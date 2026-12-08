@@ -1,4 +1,4 @@
-import type { PartnerStats, Role, CommercialPartner, PartnerSubscriberSubscriptionSummary, PartnerEngagementReport, PartnerSubscriber, CommercialPartnerApiKey, PartnerAnalyticsCharts, BaseApiResponse, BasePaginationModel, AdminUser } from "~/models";
+import type { PartnerStats, Permission, Role, CommercialPartner, PartnerSubscriberSubscriptionSummary, PartnerEngagementReport, PartnerSubscriber, CommercialPartnerApiKey, PartnerAnalyticsCharts, BaseApiResponse, BasePaginationModel, AdminUser } from "~/models";
 
  
 export async function getPartnerStats() {
@@ -160,6 +160,12 @@ export async function updatePartnerSettings(file?: File, requireTwoFactorAuth?: 
 
 
 //roles
+
+export async function getPartnerAdminPermissions() {
+ 
+    const response = await gnpAdminUserHttpClient<BaseApiResponse<Permission[]>>('partners/get-all-permissions', "");
+    return response.result;
+}
 
 export async function getPartnerRoles(query: object) {
  
