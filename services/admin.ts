@@ -526,7 +526,12 @@ export async function deleteFileAsset(id: string, bucketName: string) {
     return response;
 }
 
-// subscribers
+// subscribers => 
+
+export async function getSubscriberAccessDetails(id: string) {
+    const response = await gnpAdminUserHttpClient<BaseApiResponse<any>>(`admin/get-subscriber-access/${id}`, "");
+    return response.result;
+}
 
 export async function getSubscribers(query: object) {
     const response = await gnpAdminUserHttpClient<BaseApiResponse<BasePaginationModel<Subscriber[]>>>('admin/get-subscribers', "", { query });
