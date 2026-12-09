@@ -46,35 +46,7 @@
           </div>
         </dl>
       </div>
-
-      <MenuItem v-slot="{ active }">
-        <NuxtLink
-          to="/partners/dashboard"
-          :class="[active ? 'bg-gray-50 text-primary-700' : 'text-gray-700', 'flex items-center gap-2 px-4 py-2.5 text-sm']"
-        >
-          <Squares2X2Icon class="h-4 w-4 text-gray-400" aria-hidden="true" />
-          Dashboard
-        </NuxtLink>
-      </MenuItem>
-      <MenuItem v-slot="{ active }">
-        <NuxtLink
-          to="/partners/dashboard/users"
-          :class="[active ? 'bg-gray-50 text-primary-700' : 'text-gray-700', 'flex items-center gap-2 px-4 py-2.5 text-sm']"
-        >
-          <UsersIcon class="h-4 w-4 text-gray-400" aria-hidden="true" />
-          User management
-        </NuxtLink>
-      </MenuItem>
-      <MenuItem v-slot="{ active }">
-        <NuxtLink
-          to="/partners/dashboard/settings"
-          :class="[active ? 'bg-gray-50 text-primary-700' : 'text-gray-700', 'flex items-center gap-2 px-4 py-2.5 text-sm']"
-        >
-          <Cog6ToothIcon class="h-4 w-4 text-gray-400" aria-hidden="true" />
-          Account settings
-        </NuxtLink>
-      </MenuItem>
-
+ 
       <div class="my-1 border-t border-gray-100"></div>
 
       <MenuItem v-slot="{ active }">
