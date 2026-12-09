@@ -79,7 +79,7 @@ const authStore = usePartnerAuthStore()
 
 // Both values come from the store's cookie-backed getters, so they survive a
 // reload before the partner ref is repopulated.
-const email = computed(() => authStore.partnerEmail || '')
+const email = computed(() => authStore.partnerUserEmail || '')
 const partnerName = computed(() => authStore.partnerName || '')
 const displayName = computed(() => authStore.fullName || email.value || 'Partner admin')
 const initials = computed(() =>

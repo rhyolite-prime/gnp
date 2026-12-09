@@ -178,6 +178,7 @@ export interface AdminSigninResponseModel extends SigninResponseModel {
 
 export interface PartnerSigninResponseModel {
     partnerEmail: string;
+    partnerUserEmail?: string;
     fullName: string;
     token: string;
     partnerName: string;
