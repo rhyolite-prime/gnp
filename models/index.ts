@@ -1066,7 +1066,9 @@ export interface PartnerApiRequestLog {
 }
 
 // ── Subscriber Newspaper Access (admin) ────────────────────────────────────────────────────────
-// GET admin/subscribers/{subscriberId}/newspaper-access (mock-backed via ~/mocks/subscriberNewspapers)
+// Data is sourced from getSubscriberAccessDetails() in services/admin.ts
+// (GET admin/get-subscriber-access/{id}); each access row is derived from the subscriber's
+// active subscription (SubscriberSubscription.newspaperEntitlements, user_subscriptions table).
 // Mirrors gnp-api tables: user_subscriptions.newspaper_entitlements, purchase_attempts,
 // GrantNewsPaperAccessDto grants, and free `newspapers` editions.
 
