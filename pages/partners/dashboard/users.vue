@@ -274,19 +274,12 @@
                         </div>
                       </div>
                       <div v-if="!editingUser">
-                        <label class="block text-sm font-medium leading-6 text-gray-900">Password <span class="text-red-500">*</span></label>
+                        <label class="block text-sm font-medium leading-6 text-gray-900">Country <span class="text-red-500">*</span></label>
                         <div class="mt-2">
-                          <input type="password" v-model="userForm.password" required class="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6" />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label class="block text-sm font-medium leading-6 text-gray-900">Country <span class="text-red-500">*</span></label>
-                      <div class="mt-2">
-                        <select v-model="userForm.country" class="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6">
+                           <select v-model="userForm.country" class="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6">
                           <option v-for="c in countries" :key="c" :value="c">{{ c }}</option>
                         </select>
+                        </div>
                       </div>
                     </div>
 
