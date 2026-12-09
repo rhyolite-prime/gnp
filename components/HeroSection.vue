@@ -17,9 +17,7 @@
       <div class="grid items-center gap-8 py-8 sm:py-10 lg:grid-cols-12 lg:gap-10 lg:py-12">
         <!-- Copy -->
         <div class="lg:col-span-6">
-          <span class="inline-flex items-center gap-2 rounded-full bg-primary-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-primary-700 ring-1 ring-inset ring-primary-600/15">
-            Daily editions, anywhere
-          </span>
+          
 
           <h1
             id="home-hero-title"
@@ -28,7 +26,7 @@
             <span class="block">Ghana's Leading</span>
             <span class="relative mt-1 block w-fit pr-2">
               <span
-                class="bg-gradient-to-br from-primary-700 via-primary-600 to-primary-500 bg-clip-text font-display italic font-medium text-transparent"
+                class="bg-gradient-to-br from-primary-700 via-primary-600 to-primary-500 bg-clip-text text-transparent"
               >
                 Digital News
               </span>
