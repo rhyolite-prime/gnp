@@ -849,8 +849,12 @@ const uploadData = async (data: any[]) => {
 
 const partnerAuthStore = usePartnerAuthStore();
 
+// Read through the store's getter, which is backed by the persisted profile
+// cookie as well as the in-memory partner ref. Reading `partner.partnerName`
+// directly produced an empty value whenever the page was reloaded before the
+// store was rehydrated, so the branding fell back to 'Daily Graphic'.
 const partnerName = computed(() => {
-  return partnerAuthStore.partner?.partnerName || 'Daily Graphic'
+  return partnerAuthStore.partnerName || partnerAuthStore.partner?.partnerName || 'Daily Graphic'
 })
 
 const partnerInitials = computed(() => {
