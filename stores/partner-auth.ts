@@ -18,13 +18,14 @@ const COOKIE_OPTIONS = {
  */
 type PartnerProfile = Pick<
     PartnerSigninResponseModel,
-    'fullName' | 'partnerEmail' | 'partnerName' | 'partnerUserId'
+    'fullName' | 'partnerEmail' | 'partnerUserEmail' | 'partnerName' | 'partnerUserId'
 >;
 
 function toProfile(info: PartnerSigninResponseModel): PartnerProfile {
     return {
         fullName: info.fullName,
         partnerEmail: info.partnerEmail,
+        partnerUserEmail: info.partnerUserEmail,
         partnerName: info.partnerName,
         partnerUserId: info.partnerUserId,
     };
@@ -58,6 +59,7 @@ export const usePartnerAuthStore = defineStore('partnerAuth', () => {
      */
     const partnerName = computed(() => partner.value?.partnerName || partnerProfileCookie.value?.partnerName || '');
     const partnerEmail = computed(() => partner.value?.partnerEmail || partnerProfileCookie.value?.partnerEmail || '');
+    const partnerUserEmail = computed(() => partner.value?.partnerUserEmail || partnerProfileCookie.value?.partnerUserEmail || '');
     const fullName = computed(() => partner.value?.fullName || partnerProfileCookie.value?.fullName || '');
     const partnerUserId = computed(() => partner.value?.partnerUserId || partnerProfileCookie.value?.partnerUserId || '');
 
@@ -180,6 +182,7 @@ export const usePartnerAuthStore = defineStore('partnerAuth', () => {
         accessToken: skipHydrate(accessToken),
         partnerName,
         partnerEmail,
+        partnerUserEmail,
         fullName,
         partnerUserId,
         setPartner,
