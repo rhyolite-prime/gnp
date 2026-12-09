@@ -108,7 +108,7 @@
           <!-- user auth button here-->
            <div class="hidden xl:flex items-center space-x-4">
               <ClientOnly>
-                <NuxtLink v-if="isPartnerSignedIn" to="/partners/dashboard" class="text-sm font-medium text-primary-700 hover:text-primary-800">Partner Dashboard</NuxtLink>
+                <PartnerUserMenu v-if="isPartnerSignedIn" />
                 <UserAuthButton v-if="authStore.isAuthenticated || (!isAffiliateSignedIn && !isPartnerSignedIn)" :showSignInModal="() => showSignInModal = true" />
               </ClientOnly>
            </div>
@@ -246,8 +246,10 @@
 
           <div class="pt-4 border-t border-gray-100">
              <ClientOnly>
-               <div class="flex flex-col items-start gap-4">
-                 <NuxtLink v-if="isPartnerSignedIn" to="/partners/dashboard" class="text-sm font-medium text-primary-700" @click="closeMobileMenu">Partner Dashboard</NuxtLink>
+               <div class="flex flex-col items-stretch gap-4">
+                 <div v-if="isPartnerSignedIn" @click="closeMobileMenu">
+                   <PartnerUserMenu />
+                 </div>
                  <UserAuthButton v-if="authStore.isAuthenticated || (!isAffiliateSignedIn && !isPartnerSignedIn)" :showSignInModal="() => { showSignInModal = true; closeMobileMenu(); }" />
                </div>
              </ClientOnly>

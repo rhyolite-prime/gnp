@@ -173,7 +173,10 @@
                        {{ user.firstName?.charAt(0) }}{{ user.lastName?.charAt(0) }}
                      </div>
                      <div class="ml-4">
-                       <p class="text-sm font-bold text-slate-900">{{ user.firstName }} {{ user.lastName }}</p>
+                       <p class="flex items-center gap-2 text-sm font-bold text-slate-900">
+                         {{ user.firstName }} {{ user.lastName }}
+                         <span v-if="isCurrentUser(user)" class="rounded-md bg-primary-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary-700">You</span>
+                       </p>
                        <p class="text-xs text-slate-500 font-medium">{{ user.email }}</p>
                      </div>
                    </div>
@@ -198,7 +201,23 @@
                      <button @click="editUser(user)" class="p-2 text-slate-400 hover:text-primary-600 hover:bg-primary-50 rounded-xl transition-colors" title="Edit User">
                        <PencilSquareIcon class="w-5 h-5" />
                      </button>
-                     <button @click="deleteUser(user.id)" class="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors" title="Delete User">
+                     <button
+                       v-if="!isCurrentUser(user)"
+                       @click="deleteUser(user.id)"
+                       class="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors"
+                       title="Delete User"
+                     >
+                       <TrashIcon class="w-5 h-5" />
+                     </button>
+                     <!-- Signed-in admins cannot remove their own account -->
+                     <button
+                       v-else
+                       type="button"
+                       disabled
+                       class="p-2 text-slate-300 rounded-xl cursor-not-allowed"
+                       title="You cannot delete your own account"
+                       aria-label="You cannot delete your own account"
+                     >
                        <TrashIcon class="w-5 h-5" />
                      </button>
                    </div>
@@ -551,7 +570,7 @@ definePageMeta({
 })
 
 const partnerDomain = computed(() => {
-  const name = partnerAuthStore.partner?.partnerName || 'Organization'
+  const name = partnerAuthStore.partnerName || partnerAuthStore.partner?.partnerName || 'Organization'
   return name.toLowerCase().replace(/\s+/g, '') + '.com'
 })
 
@@ -682,7 +701,36 @@ const getPaginatedUsers = async () => {
 }
 
 
+ /**
+  * True when the row belongs to the admin currently signed in. Compared by
+  * partner user id and, as a fallback, by email — the platform stores the
+  * signed-in id on the partner profile while the list endpoint exposes `id`.
+  */
+ const isCurrentUser = (user: AdminUser) => {
+  const currentId = partnerAuthStore.partnerUserId || partnerAuthStore.partner?.partnerUserId;
+  if (currentId && user.id && String(user.id).toLowerCase() === String(currentId).toLowerCase()) {
+    return true;
+  }
+
+  const currentEmail = (partnerAuthStore.partnerEmail || partnerAuthStore.partner?.partnerEmail || '').toLowerCase();
+  return !!currentEmail && !!user.email && user.email.toLowerCase() === currentEmail;
+ }
+
  const deleteUser =  async (id: string) => {
+
+  // Hard guard: never allow an admin to delete their own account, even if the
+  // delete button is reached some other way (keyboard, devtools, stale render).
+  const targetUser = userList.value.find(user => String(user.id) === String(id));
+  if (targetUser && isCurrentUser(targetUser)) {
+    $toast.error('You cannot delete your own account.');
+    return;
+  }
+
+  const currentId = partnerAuthStore.partnerUserId || partnerAuthStore.partner?.partnerUserId;
+  if (currentId && String(id).toLowerCase() === String(currentId).toLowerCase()) {
+    $toast.error('You cannot delete your own account.');
+    return;
+  }
 
 try {
 
