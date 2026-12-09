@@ -445,22 +445,18 @@
 <script setup lang="ts">
 import { MagnifyingGlassIcon, FunnelIcon } from '@heroicons/vue/24/outline'
 import { debounce } from 'lodash-es'
-import {
-  searchSubscriberDirectory,
-  fetchSubscriberAccessProfile,
-  fetchSubscriberNewspaperAccess,
-  MOCK_ACCESS_PUBLICATIONS,
-  MOCK_ACCESS_TYPE_OPTIONS,
-  MOCK_ACCESS_STATUS_OPTIONS,
-  MOCK_EDITION_STATUS_OPTIONS,
-} from '~/services/subscriberNewspapers'
+import { getSubscriberAccessDetails, getSubscribers } from '~/services/admin'
+import { isEntitledEdition } from '~/models'
 import type {
-  SubscriberAccessProfile,
+  SubscriberAccessDetails,
   SubscriberAccessSummary,
   SubscriberNewspaperAccessRow,
   SubscriberAccessStatus,
   SubscriberAccessSource,
+  Subscriber,
 } from '~/models'
+
+const { $toast } = useNuxtApp()
 
 definePageMeta({
   layout: 'admin',
@@ -476,23 +472,17 @@ const route = useRoute()
 
 // ─── Subscriber Selection ────────────────────────────────────────────────────
 const selectedSubscriberId = ref('')
-const accessProfile = ref<SubscriberAccessProfile | null>(null)
-const accessSummary = ref<SubscriberAccessSummary | null>(null)
+const accessProfile = ref<SubscriberAccessDetails | null>(null)
 
-const subscriberOptions = computed(() => searchSubscriberDirectory(''))
+// Directory powering the subscriber switcher (real API).
+const subscriberList = ref<Subscriber[]>([])
+const subscriberOptions = computed(() => subscriberList.value)
 
 const onSubscriberChange = async (subscriberId: string) => {
   selectedSubscriberId.value = subscriberId
   filters.pageNo = 1
-  const filteredQuery = filterQueryParams({ ...route.query, subscriberId, ...filters })
-  router.replace({ name: route.name ?? '', query: filteredQuery })
-  await loadAccessProfile()
-  await fetchAccessRows()
-}
-
-const loadAccessProfile = () => {
-  const profile = fetchSubscriberAccessProfile(selectedSubscriberId.value)
-  accessProfile.value = profile?.subscriber ?? null
+  syncRoute()
+  await loadSubscriberAccess(subscriberId)
 }
 
 const profileInitials = computed(() => {
@@ -525,59 +515,110 @@ const filters = reactive({
   pageSize: 30,
 })
 
-const publicationOptions = MOCK_ACCESS_PUBLICATIONS
-const accessTypeOptions = MOCK_ACCESS_TYPE_OPTIONS
-const accessStatusOptions = MOCK_ACCESS_STATUS_OPTIONS
-const editionStatusOptions = MOCK_EDITION_STATUS_OPTIONS
-
-// ─── List State ──────────────────────────────────────────────────────────────
-const accessRows = ref<SubscriberNewspaperAccessRow[]>([])
-const isShimmerLoading = ref(true)
-
-const paginationParams = reactive({
-  totalPages: 0,
-  totalCount: 0,
-  lowerBound: 0,
-  upperBound: 0
+// Publications are derived from the editions the subscriber actually has access to.
+const publicationOptions = computed(() => {
+  const map = new Map<string, string>()
+  for (const row of allRows.value) {
+    map.set(row.newspaper.publicationId, row.newspaper.publicationName)
+  }
+  return Array.from(map, ([id, name]) => ({ id, name }))
 })
 
-const fetchAccessRows = async () => {
-  if (!selectedSubscriberId.value) {
-    accessRows.value = []
-    isShimmerLoading.value = false
-    return
-  }
+const accessTypeOptions = [
+  { value: 'plan_entitlement', label: 'Plan Entitlement' },
+  { value: 'single_copy_purchase', label: 'Single-Copy Purchase' },
+  { value: 'promo_grant', label: 'Promo / Direct Grant' },
+  { value: 'free_access', label: 'Free Access' },
+]
 
-  isShimmerLoading.value = true
-  try {
-    const result = fetchSubscriberNewspaperAccess({
-      subscriberId: selectedSubscriberId.value,
-      ...filters,
-    })
-    accessRows.value = result.data
-    accessSummary.value = result.summary
-    paginationParams.totalPages = result.totalPages
-    paginationParams.totalCount = result.totalCount
-    paginationParams.lowerBound = result.lowerBound
-    paginationParams.upperBound = result.upperBound
-    filters.pageNo = result.pageNo
-  } finally {
-    isShimmerLoading.value = false
+const accessStatusOptions = [
+  { value: 'active', label: 'Active' },
+  { value: 'expiring_soon', label: 'Expiring Soon' },
+  { value: 'expired', label: 'Expired' },
+  { value: 'revoked', label: 'Revoked' },
+]
+
+const editionStatusOptions = [
+  { value: 'published', label: 'Published' },
+  { value: 'unpublished', label: 'Unpublished' },
+]
+
+// ─── List State ──────────────────────────────────────────────────────────────
+const allRows = ref<SubscriberNewspaperAccessRow[]>([])
+const isShimmerLoading = ref(true)
+
+// Filtered + paginated views are derived client-side from the subscriber's
+// access details returned by getSubscriberAccessDetails.
+const filteredRows = computed<SubscriberNewspaperAccessRow[]>(() => {
+  let rows = allRows.value
+  const q = filters.query.trim().toLowerCase()
+  if (q) {
+    rows = rows.filter(
+      (r: SubscriberNewspaperAccessRow) =>
+        r.newspaper.title.toLowerCase().includes(q) ||
+        r.newspaper.editionNumber.toLowerCase().includes(q) ||
+        r.newspaper.publicationName.toLowerCase().includes(q),
+    )
   }
+  if (filters.publicationId) rows = rows.filter((r: SubscriberNewspaperAccessRow) => r.newspaper.publicationId === filters.publicationId)
+  if (filters.accessType) rows = rows.filter((r: SubscriberNewspaperAccessRow) => r.accessType === filters.accessType)
+  if (filters.accessStatus) rows = rows.filter((r: SubscriberNewspaperAccessRow) => r.accessStatus === filters.accessStatus)
+  if (filters.editionStatus === 'published') rows = rows.filter((r: SubscriberNewspaperAccessRow) => r.newspaper.isPublished)
+  else if (filters.editionStatus === 'unpublished') rows = rows.filter((r: SubscriberNewspaperAccessRow) => !r.newspaper.isPublished)
+  if (filters.startDate) rows = rows.filter((r: SubscriberNewspaperAccessRow) => r.newspaper.publishedDate >= filters.startDate)
+  if (filters.endDate) rows = rows.filter((r: SubscriberNewspaperAccessRow) => r.newspaper.publishedDate <= filters.endDate)
+  return rows
+})
+
+const accessSummary = computed<SubscriberAccessSummary | null>(() => {
+  const rows = filteredRows.value
+  return {
+    total: rows.length,
+    planEntitlement: rows.filter((r: SubscriberNewspaperAccessRow) => r.accessType === 'plan_entitlement').length,
+    singleCopy: rows.filter((r: SubscriberNewspaperAccessRow) => r.accessType === 'single_copy_purchase').length,
+    promoGrant: rows.filter((r: SubscriberNewspaperAccessRow) => r.accessType === 'promo_grant').length,
+    freeAccess: rows.filter((r: SubscriberNewspaperAccessRow) => r.accessType === 'free_access').length,
+    active: rows.filter((r: SubscriberNewspaperAccessRow) => r.accessStatus === 'active').length,
+    expiringSoon: rows.filter((r: SubscriberNewspaperAccessRow) => r.accessStatus === 'expiring_soon').length,
+    expired: rows.filter((r: SubscriberNewspaperAccessRow) => r.accessStatus === 'expired').length,
+    revoked: rows.filter((r: SubscriberNewspaperAccessRow) => r.accessStatus === 'revoked').length,
+  }
+})
+
+const accessRows = computed<SubscriberNewspaperAccessRow[]>(() => {
+  const start = (filters.pageNo - 1) * filters.pageSize
+  return filteredRows.value.slice(start, start + filters.pageSize)
+})
+
+const paginationParams = computed(() => {
+  const totalCount = filteredRows.value.length
+  const totalPages = Math.max(1, Math.ceil(totalCount / filters.pageSize))
+  const start = (filters.pageNo - 1) * filters.pageSize
+  return {
+    totalPages,
+    totalCount,
+    lowerBound: totalCount === 0 ? 0 : start + 1,
+    upperBound: Math.min(start + filters.pageSize, totalCount),
+  }
+})
+
+const syncRoute = () => {
+  const filteredQuery = filterQueryParams({
+    ...route.query,
+    subscriberId: selectedSubscriberId.value,
+    ...filters,
+  })
+  router.replace({ name: route.name ?? '', query: filteredQuery })
 }
 
 const onPageChange = async (pageNumber: number) => {
   filters.pageNo = pageNumber
-  const filteredQuery = filterQueryParams({ ...route.query, subscriberId: selectedSubscriberId.value, ...filters })
-  router.replace({ name: route.name ?? '', query: filteredQuery })
-  await fetchAccessRows()
+  syncRoute()
 }
 
 const applyFilters = async () => {
   filters.pageNo = 1
-  const filteredQuery = filterQueryParams({ ...route.query, subscriberId: selectedSubscriberId.value, ...filters })
-  router.replace({ name: route.name ?? '', query: filteredQuery })
-  await fetchAccessRows()
+  syncRoute()
 }
 
 const resetFilters = async () => {
@@ -589,23 +630,101 @@ const resetFilters = async () => {
   filters.startDate = ''
   filters.endDate = ''
   filters.pageNo = 1
-  const filteredQuery = filterQueryParams({ ...route.query, subscriberId: selectedSubscriberId.value, ...filters })
-  router.replace({ name: route.name ?? '', query: filteredQuery })
-  await fetchAccessRows()
+  syncRoute()
 }
 
 const debouncedSearch = debounce(() => {
   filters.pageNo = 1
-  fetchAccessRows()
 }, 300)
 
 watch(() => filters.query, debouncedSearch)
 
-// ─── Init (restore subscriberId from query string, else first subscriber) ───
+// ─── Data fetching (real admin API) ──────────────────────────────────────────
+const deriveAccessStatus = (sub: SubscriberAccessDetails['subscription']): SubscriberAccessStatus => {
+  if (!sub || !sub.isActive) return 'expired'
+  if (sub.daysRemaining <= 0) return 'expired'
+  if (sub.daysRemaining <= 7) return 'expiring_soon'
+  return 'active'
+}
+
+const buildRows = (details: SubscriberAccessDetails): SubscriberNewspaperAccessRow[] => {
+  const sub = details.subscription
+  if (!sub) return []
+  const status = deriveAccessStatus(sub)
+  return sub.newspaperEntitlements
+    .filter(isEntitledEdition)
+    .map((e): SubscriberNewspaperAccessRow => ({
+      id: e.id,
+      subscriberId: details.id,
+      newspaperId: e.id,
+      accessType: 'plan_entitlement',
+      accessTypeLabel: 'Plan Entitlement',
+      grantedVia: sub.planName,
+      sourceReference: sub.subscriptionIdentifier,
+      grantedAt: e.createdAt || sub.startDate,
+      expiresAt: sub.endDate,
+      revoked: false,
+      accessStatus: status,
+      newspaper: {
+        id: e.id,
+        title: e.title,
+        slug: e.slug,
+        price: e.price,
+        isFree: e.isFree,
+        publicationId: e.publicationId,
+        publicationName: e.publicationName,
+        editionNumber: e.editionNumber,
+        isPopular: false,
+        fullDescription: e.fullDescription,
+        isPublished: e.isPublished,
+        publishedDate: e.publicationDate,
+        createdAt: e.createdAt,
+      },
+    }))
+}
+
+const loadSubscriberAccess = async (subscriberId: string) => {
+  if (!subscriberId) {
+    accessProfile.value = null
+    allRows.value = []
+    isShimmerLoading.value = false
+    return
+  }
+  isShimmerLoading.value = true
+  try {
+    const details = await getSubscriberAccessDetails(subscriberId)
+    accessProfile.value = details
+    allRows.value = buildRows(details)
+    const maxPage = Math.max(1, Math.ceil(allRows.value.length / filters.pageSize))
+    if (filters.pageNo > maxPage) filters.pageNo = maxPage
+  } catch (error) {
+    console.error('Error loading subscriber access details', error)
+    $toast.error('Unable to load this subscriber’s access details.')
+    accessProfile.value = null
+    allRows.value = []
+  } finally {
+    isShimmerLoading.value = false
+  }
+}
+
+const loadSubscriberDirectory = async () => {
+  try {
+    const result = await getSubscribers({ pageNo: 1, pageSize: 500 })
+    subscriberList.value = result.data ?? []
+  } catch (error) {
+    console.error('Error loading subscriber directory', error)
+    $toast.error('Unable to load the subscriber directory.')
+    subscriberList.value = []
+  }
+}
+
+// ─── Init (restore subscriberId/filters from query string, else first subscriber) ───
 onMounted(async () => {
+  await loadSubscriberDirectory()
+
   const querySubscriberId = String(route.query.subscriberId || '')
-  const exists = querySubscriberId && searchSubscriberDirectory('').some((s) => s.id === querySubscriberId)
-  selectedSubscriberId.value = exists ? querySubscriberId : (searchSubscriberDirectory('')[0]?.id ?? '')
+  // Prefer a deep-linked subscriberId; fall back to the first directory entry.
+  selectedSubscriberId.value = querySubscriberId || (subscriberList.value[0]?.id ?? '')
 
   if (typeof route.query.query === 'string') filters.query = route.query.query
   if (typeof route.query.publicationId === 'string') filters.publicationId = route.query.publicationId
@@ -615,12 +734,16 @@ onMounted(async () => {
   if (typeof route.query.startDate === 'string') filters.startDate = route.query.startDate
   if (typeof route.query.endDate === 'string') filters.endDate = route.query.endDate
 
-  loadAccessProfile()
-  await fetchAccessRows()
+  if (selectedSubscriberId.value) {
+    await loadSubscriberAccess(selectedSubscriberId.value)
+  } else {
+    isShimmerLoading.value = false
+  }
 })
 
 // ─── Badge & Format Helpers ──────────────────────────────────────────────────
-const accountTypeLabel = (sub: SubscriberAccessProfile) => {
+const accountTypeLabel = (sub: SubscriberAccessDetails | null) => {
+  if (!sub) return 'Regular'
   if (sub.accountType === 'partner') return 'Partner Seat'
   if (sub.accountType === 'affiliate') return 'Affiliate Referral'
   return 'Regular'
