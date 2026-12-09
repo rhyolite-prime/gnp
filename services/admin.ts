@@ -1,4 +1,4 @@
-import type { NewsPaper, Affiliate, Video, Publication, Payment, CommercialPartner, AdminUser,UserGroup, PartnerSubscriberSubscriptionSummary,Permission, Role, PartnerInvoiceStat, SubscriptionSummary, Subscriber, CommercialPartnerStat, NewsPaperIngestionResponse, BaseApiResponse, BasePaginationModel, CommercialPartnerApiKey, PartnerInvoice, PartnerApiRequestLog, PartnerApiRequestLogQuery } from "~/models";
+import type { NewsPaper, Affiliate, SubscriberAccessDetails, Video, Publication, Payment, CommercialPartner, AdminUser,UserGroup, PartnerSubscriberSubscriptionSummary,Permission, Role, PartnerInvoiceStat, SubscriptionSummary, Subscriber, CommercialPartnerStat, NewsPaperIngestionResponse, BaseApiResponse, BasePaginationModel, CommercialPartnerApiKey, PartnerInvoice, PartnerApiRequestLog, PartnerApiRequestLogQuery } from "~/models";
 
 //publication setups
 
@@ -529,7 +529,7 @@ export async function deleteFileAsset(id: string, bucketName: string) {
 // subscribers => 
 
 export async function getSubscriberAccessDetails(id: string) {
-    const response = await gnpAdminUserHttpClient<BaseApiResponse<any>>(`admin/get-subscriber-access/${id}`, "");
+    const response = await gnpAdminUserHttpClient<BaseApiResponse<SubscriberAccessDetails>>(`admin/get-subscriber-access/${id}`, "");
     return response.result;
 }
 

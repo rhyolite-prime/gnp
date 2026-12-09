@@ -523,6 +523,99 @@ export interface Payment extends BaseEntityModel {
     status: string;
 }
 
+export interface SubscriberAccessDetails {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phoneNumber: string;
+  country: string;
+  isActive: boolean;
+  /** Derived, matches the admin subscriber-list filters. */
+  accountType: 'regular' | 'partner' | 'affiliate';
+  partnerId: string | null;
+  partnerName: string | null;
+  /** ISO-8601 UTC, e.g. "2026-10-23T08:12:00Z"; null when never active. */
+  lastActive: string | null;
+  /** ISO-8601 UTC. */
+  createdAt: string;
+  /** null when the subscriber has no active subscription row. */
+  subscription: SubscriberSubscription | null;
+}
+
+
+export interface SubscriberSubscription {
+  subscriptionIdentifier: string;
+  subscriptionId: string;
+  subscriptionPlanId: string | null;
+  /** Falls back to subscriptionPlanDescription when the plan row is missing. */
+  planName: string;
+  planType: string | null;
+  /** Passed through as stored, e.g. "Monthly" (not re-cased). */
+  billingCycle: string;
+  subscriptionPlanDescription: string;
+  /** Discounted, cycle-aware, e.g. "GHS 89.00 / month"; null if no price. */
+  pricing: string | null;
+  /** subscription_plans.target_publications, verbatim. */
+  targetPublications: string[];
+  /** Subset of targetPublications that are absolute URLs. */
+  paths: string[];
+  /** One row per entitled newspaper edition, newest edition first. */
+  newspaperEntitlements: NewspaperEntitlement[];
+  isActive: boolean;
+  /** YYYY-MM-DD */
+  startDate: string;
+  /** YYYY-MM-DD */
+  endDate: string;
+  /** Currently always equals endDate. */
+  nextRenewalDate: string;
+  /** Clamped at 0. */
+  daysRemaining: number;
+  entitlementCount: number;
+}
+
+export type NewspaperEntitlement =
+  | EntitledEdition
+  | UnavailableEntitlement;
+
+/** The edition row exists and is readable. */
+export interface EntitledEdition {
+  id: string;
+  uniqueId: string;
+  isAvailable: true;
+  title: string;
+  slug: string;
+  /** Decimal string, e.g. "2.10". */
+  price: string;
+  editionNumber: string;
+  /** May be an empty string. */
+  fullDescription: string;
+  isPublished: boolean;
+  isFree: boolean;
+  publicationId: string;
+  publicationName: string;
+  /** YYYY-MM-DD */
+  publicationDate: string;
+  /** Entitlement's own createdAt when present, else ISO-8601 UTC of the edition. */
+  createdAt: string;
+}
+
+/** Entitlement points at an id with no newspapers row; kept so access isn't hidden. */
+export interface UnavailableEntitlement {
+  id: string;
+  uniqueId: string;
+  isAvailable: false;
+  publicationDate: null;
+  /** null when the entitlement entry carried no createdAt. */
+  createdAt: string | null;
+}
+
+/** Narrows the union. */
+export const isEntitledEdition = (
+  e: NewspaperEntitlement,
+): e is EntitledEdition => e.isAvailable === true;
+
+
 export interface Coupon extends BaseEntityModel {
 
     code: string;
