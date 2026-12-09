@@ -1,4 +1,4 @@
-import type { AccountStatusResponseModel, AdminSigninResponseModel, AffiliateSigninResponseModel, OtpResponseModel, VerifyOtpResponseModel, SigninResponseModel, BaseApiResponse, PartnerSigninResponseModel, BasePaginationModel, PasswordResetResponseModel, ResetUnauthenticatedUserPasswordPayload } from "~/models";
+import type { AccountStatusResponseModel, AdminSigninResponseModel, AffiliateSigninResponseModel, OtpResponseModel, VerifyOtpResponseModel, SigninResponseModel, BaseApiResponse, PartnerSigninResponseModel, BasePaginationModel, PasswordResetResponseModel, ResetUnauthenticatedUserPasswordPayload, PartnerInvitationVerification, PartnerInvitationAcceptance, AcceptPartnerInvitationPayload } from "~/models";
 
  
 export async function checkAccountStatus(query: object) {
@@ -68,6 +68,35 @@ export async function partnerSignIn(payload: object) {
     body: payload,
   });
   return response.result;
+}
+
+/**
+ * Validates a partner admin invitation token before the invitee sets a password.
+ * POST auth/verify-partner-invitation — `{ token }`.
+ *
+ * Returns the full envelope so the page can surface the API's error message when a
+ * token is expired, already used, or invalid.
+ */
+export async function verifyPartnerInvitation(token: string) {
+  return await httpClient<BaseApiResponse<PartnerInvitationVerification>>('auth/verify-partner-invitation', "", {
+    method: "post",
+    body: { token },
+  });
+}
+
+/**
+ * Accepts the invitation and sets the invitee's password.
+ * POST auth/accept-partner-invitation — `{ token, password, confirmPassword }`.
+ */
+export async function acceptPartnerInvitation(payload: AcceptPartnerInvitationPayload) {
+  return await httpClient<BaseApiResponse<PartnerInvitationAcceptance>>('auth/accept-partner-invitation', "", {
+    method: "post",
+    body: {
+      token: payload.token,
+      password: payload.password,
+      confirmPassword: payload.confirmPassword,
+    },
+  });
 }
 
 export async function affiliateSignIn(payload: object) {
