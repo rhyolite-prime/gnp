@@ -1,5 +1,5 @@
 import type { BaseApiResponse } from '~/models';
-import type { PartnerInvoiceReport } from '~/models/reports';
+import type { PartnerInvoiceReport, SubscriberAccountStatusReport } from '~/models/reports';
 import { getMockReportData, MOCK_PARTNERS_LIST } from '~/mocks/reports/index.js';
 
 export interface ReportFilterDto {
@@ -9,11 +9,15 @@ export interface ReportFilterDto {
   publicationId?: string;
   status?: string;
   plan?: string;
+  /** Subscription plan listing ID, used by the subscriber account status report. */
+  planId?: string | null;
   channel?: string;
   /** Include chart blocks in the rendered report (client-side presentation toggle). */
   includeCharts?: boolean;
   /** Lookback window (days) for "renewed within the last X days" reports: 7 | 30 | 60 | 90. */
   renewalWindowDays?: number;
+  pageNo?: number;
+  pageSize?: number;
 }
 
 /**
@@ -52,7 +56,7 @@ export const generateSingleCopyFunnelReport = async (dto: ReportFilterDto) => ge
 
 // 2. User & Subscriber
 export const generateSubscriberDemographicsReport = async (dto: ReportFilterDto) => getMockReportData('subscriber_demographics', dto);
-export const generateSubscriberAccountStatusReport = async (dto: ReportFilterDto) => getMockReportData('subscriber_account_status', dto);
+export const generateSubscriberAccountStatusReport = async (dto: ReportFilterDto): Promise<SubscriberAccountStatusReport> => getMockReportData('subscriber_account_status', dto);
 export const generatePlanDistributionReport = async (dto: ReportFilterDto) => getMockReportData('plan_distribution', dto);
 export const generateSubscriberRetentionReport = async (dto: ReportFilterDto) => getMockReportData('subscriber_retention_cohorts', dto);
 
