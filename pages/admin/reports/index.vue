@@ -117,8 +117,20 @@
                 </select>
               </div>
 
-              <!-- Package / Plan Dropdown -->
-              <div v-if="selectedReport.parameters.includes('plan')">
+              <!-- The account-status report uses live plan IDs from the admin listings API. -->
+              <div v-if="selectedReport.id === 'subscriber_account_status'">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Subscription Plan</label>
+                <select v-model="params.planId" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm p-2 border bg-white" :disabled="isLoadingPlans">
+                  <option value="all">All Plans</option>
+                  <option v-for="plan in subscriptionPlans" :key="plan.id" :value="plan.id">
+                    {{ plan.name }}
+                  </option>
+                </select>
+                <p v-if="isLoadingPlans" class="mt-1 text-xs text-gray-500">Loading subscription plans…</p>
+                <p v-else-if="!subscriptionPlans.length" class="mt-1 text-xs text-amber-700">No subscription plans are available.</p>
+              </div>
+              <!-- Other legacy report filters continue to use their report-specific plan codes. -->
+              <div v-else-if="selectedReport.parameters.includes('plan')">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Subscription Plan</label>
                 <select v-model="params.plan" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm p-2 border bg-white">
                   <option value="all">All Plans</option>
@@ -356,6 +368,26 @@
                       </tbody>
                     </table>
                   </div>
+                  <div v-if="activeReportData.pagination" class="flex flex-col gap-3 border-t border-gray-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                    <p class="text-sm text-gray-600">
+                      Showing {{ activeReportData.pagination.totalCount ? ((activeReportData.pagination.pageNo - 1) * activeReportData.pagination.pageSize) + 1 : 0 }}–{{ Math.min(activeReportData.pagination.pageNo * activeReportData.pagination.pageSize, activeReportData.pagination.totalCount) }} of {{ activeReportData.pagination.totalCount }} accounts
+                    </p>
+                    <div class="flex items-center gap-2">
+                      <label for="report-page-size" class="text-sm text-gray-600">Rows per page</label>
+                      <select id="report-page-size" :value="activeReportData.pagination.pageSize" @change="changeReportPageSize" class="rounded-md border-gray-300 py-1.5 pl-2 pr-7 text-sm focus:border-primary-500 focus:ring-primary-500">
+                        <option :value="5">5</option>
+                        <option :value="10">10</option>
+                        <option :value="25">25</option>
+                      </select>
+                      <button type="button" @click="changeReportPage(activeReportData.pagination.pageNo - 1)" :disabled="activeReportData.pagination.pageNo <= 1" class="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40">
+                        Previous
+                      </button>
+                      <span class="min-w-20 text-center text-sm text-gray-600">Page {{ activeReportData.pagination.pageNo }} of {{ Math.max(activeReportData.pagination.totalPages, 1) }}</span>
+                      <button type="button" @click="changeReportPage(activeReportData.pagination.pageNo + 1)" :disabled="activeReportData.pagination.pageNo >= activeReportData.pagination.totalPages" class="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40">
+                        Next
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -412,6 +444,8 @@ import EChartCanvas from '~/components/reports/EChartCanvas.vue';
 import { MOCK_REPORT_GROUPS, MOCK_PARTNERS_LIST } from '~/mocks/reports/index.js';
 import { buildEChartOptionFromPlainData } from '~/utils/reportChartOption.js';
 import type { PartnerInvoiceReport } from '~/models/reports';
+import type { SubscriptionPlan } from '~/models';
+import { getSubscriptionPlans } from '~/services/subscriptionPlans';
 import PartnerInvoiceSheet from '~/components/reports/PartnerInvoiceSheet.vue';
 
 const { $toast } = useNuxtApp();
@@ -457,6 +491,7 @@ const params = reactive({
   endDate: '2026-10-22',
   status: 'all',
   plan: 'all',
+  planId: 'all',
   channel: 'all',
   partnerId: 'p-mtn-001',
   renewalWindow: '30',
@@ -471,6 +506,10 @@ const includeCharts = ref(true);
 const reportGenerated = ref(false);
 const activeReportData = ref<any>(null);
 const isSendingInvoice = ref(false);
+const subscriptionPlans = ref<SubscriptionPlan[]>([]);
+const isLoadingPlans = ref(false);
+const accountStatusPageNo = ref(1);
+const accountStatusPageSize = ref(5);
 
 const partnerList = ref<any[]>([...MOCK_PARTNERS_LIST]);
 
@@ -485,6 +524,19 @@ const getAllPartners = async () => {
   }
 };
 
+const getAllSubscriptionPlans = async () => {
+  isLoadingPlans.value = true;
+  try {
+    const result = await getSubscriptionPlans({ query: '', pageNo: 1, pageSize: 100 });
+    subscriptionPlans.value = Array.isArray(result?.data) ? result.data : [];
+  } catch (error) {
+    console.error('Unable to load subscription plans for reports:', error);
+    subscriptionPlans.value = [];
+  } finally {
+    isLoadingPlans.value = false;
+  }
+};
+
 const selectGroup = (group: ReportGroup) => {
   selectedGroup.value = group;
   selectedReport.value = null;
@@ -495,6 +547,11 @@ watch(selectedReport, () => {
   invoiceGenerated.value = false;
   reportGenerated.value = false;
   activeReportData.value = null;
+  accountStatusPageNo.value = 1;
+});
+
+watch(() => [params.startDate, params.endDate, params.planId, params.renewalWindow], () => {
+  accountStatusPageNo.value = 1;
 });
 
 const resetParams = () => {
@@ -502,7 +559,9 @@ const resetParams = () => {
   params.endDate = '2026-10-22';
   params.status = 'all';
   params.plan = 'all';
+  params.planId = 'all';
   params.channel = 'all';
+  accountStatusPageNo.value = 1;
   params.partnerId = partnerList.value[0]?.id || 'p-mtn-001';
   params.renewalWindow = '30';
   invoiceGenerated.value = false;
@@ -535,7 +594,14 @@ const reportHandlers: Record<string, (p: typeof params) => Promise<any>> = {
 
   // 2. User & Subscriber
   subscriber_demographics: (p) => generateSubscriberDemographicsReport({ status: p.status !== 'all' ? p.status : undefined, startDate: p.startDate, endDate: p.endDate }),
-  subscriber_account_status: (p) => generateSubscriberAccountStatusReport({ status: p.status !== 'all' ? p.status : undefined, plan: p.plan !== 'all' ? p.plan : undefined, renewalWindowDays: Number(p.renewalWindow) || 30 }),
+  subscriber_account_status: (p) => generateSubscriberAccountStatusReport({
+    startDate: p.startDate,
+    endDate: p.endDate,
+    planId: p.planId !== 'all' ? p.planId : null,
+    renewalWindowDays: Number(p.renewalWindow) || 30,
+    pageNo: accountStatusPageNo.value,
+    pageSize: accountStatusPageSize.value,
+  }),
   plan_distribution: (p) => generatePlanDistributionReport({ plan: p.plan !== 'all' ? p.plan : undefined }),
   subscriber_retention_cohorts: (p) => generateSubscriberRetentionReport({ startDate: p.startDate, endDate: p.endDate, plan: p.plan !== 'all' ? p.plan : undefined }),
 
@@ -575,6 +641,13 @@ const generateReport = async () => {
   if (!selectedReport.value) return;
 
   const reportId = selectedReport.value.id;
+  if (
+    reportId === 'subscriber_account_status' &&
+    (!params.startDate || !params.endDate || params.startDate > params.endDate)
+  ) {
+    $toast?.error?.('Choose a valid start and end date for the report.');
+    return;
+  }
   const handler = reportHandlers[reportId] || ((p: typeof params) => runReportById(reportId, p));
 
   if (reportId === 'partner_invoices' && !isValidInvoice.value) {
@@ -596,6 +669,19 @@ const generateReport = async () => {
     console.error('Error generating report:', error);
     $toast?.error?.('An error occurred while running report.');
   }
+};
+
+const changeReportPage = async (pageNo: number) => {
+  if (!activeReportData.value?.pagination || pageNo < 1 || pageNo > activeReportData.value.pagination.totalPages) return;
+  accountStatusPageNo.value = pageNo;
+  await generateReport();
+};
+
+const changeReportPageSize = async (event: Event) => {
+  const target = event.target as HTMLSelectElement;
+  accountStatusPageSize.value = Number(target.value) || 5;
+  accountStatusPageNo.value = 1;
+  await generateReport();
 };
 
 function formatMoney(val: number): string {
@@ -708,7 +794,7 @@ const handleEmail = async () => {
 };
 
 onMounted(async () => {
-  await getAllPartners();
+  await Promise.all([getAllPartners(), getAllSubscriptionPlans()]);
 });
 </script>
 

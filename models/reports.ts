@@ -93,6 +93,39 @@ export interface ReportTableColumn {
   format?: ReportCellFormat;
 }
 
+/** Pagination envelope returned with paged report-table rows. */
+export interface ReportPagination {
+  pageNo: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+}
+
+/** `result` shape for POST /api/v1/reports/subscriber-account-status. */
+export interface SubscriberAccountStatusReport {
+  summary: Array<{
+    key: string;
+    label: string;
+    value: number;
+    format: 'number' | 'percent';
+    changePct?: number;
+  }>;
+  charts: Array<Record<string, any>>;
+  columns: ReportTableColumn[];
+  rows: Array<{
+    account: string;
+    email: string;
+    plan: string;
+    status: string;
+    billingCycle: string;
+    startedOn: string;
+    expiresOn: string;
+    lastRenewalOn: string | null;
+    daysSinceRenewal: number | null;
+  }>;
+  pagination: ReportPagination;
+}
+
 export interface ReportExistingTableRef {
   table: string;
   modelClass: string;
