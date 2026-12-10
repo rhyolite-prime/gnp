@@ -481,7 +481,7 @@ const getAllPartners = async () => {
       partnerList.value = result.data;
     }
   } catch {
-    partnerList.value = [...MOCK_PARTNERS_LIST];
+    console.log('error retrieving partners');
   }
 };
 
