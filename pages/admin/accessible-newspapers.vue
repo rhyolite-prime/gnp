@@ -298,9 +298,16 @@
         <button
           @click="applyFilters"
           type="button"
-          class="rounded-md bg-primary-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 flex-1"
+          :disabled="isShimmerLoading"
+          class="relative flex-1 rounded-md bg-primary-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:opacity-60"
         >
           Search
+          <!-- Filters changed but not yet applied -->
+          <span
+            v-if="hasPendingFilterChanges"
+            class="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-white"
+            aria-hidden="true"
+          />
         </button>
         <button
           @click="resetFilters"
@@ -464,14 +471,16 @@
 import { MagnifyingGlassIcon, FunnelIcon } from '@heroicons/vue/24/outline'
 import VueMultiselect from 'vue-multiselect'
 import 'vue-multiselect/dist/vue-multiselect.css'
-import { debounce } from 'lodash-es'
 import { getSubscriberAccessDetails, getSubscriberNewspapers, getSubscribers, getPublications } from '~/services/admin'
 import type { SubscriberNewspapersQuery } from '~/services/admin'
+import { isEntitledEdition } from '~/models'
 import type {
   SubscriberAccessDetails,
   SubscriberNewspaperAccessRow,
   SubscriberAccessStatus,
   SubscriberAccessSource,
+  SubscriberSubscription,
+  EntitledEdition,
   Subscriber,
 } from '~/models'
 
@@ -557,12 +566,17 @@ const publicationOptions = computed(() => {
   return Array.from(map, ([id, name]) => ({ id, name }))
 })
 
-const accessTypeOptions = [
-  { value: 'plan_entitlement', label: 'Plan Entitlement' },
-  { value: 'single_copy_purchase', label: 'Single-Copy Purchase' },
-  { value: 'promo_grant', label: 'Promo / Direct Grant' },
-  { value: 'free_access', label: 'Free Access' },
-]
+const ACCESS_TYPE_LABELS: Record<SubscriberAccessSource, string> = {
+  plan_entitlement: 'Plan Entitlement',
+  single_copy_purchase: 'Single-Copy Purchase',
+  promo_grant: 'Promo / Direct Grant',
+  free_access: 'Free Access',
+}
+
+const accessTypeOptions = (Object.keys(ACCESS_TYPE_LABELS) as SubscriberAccessSource[]).map((value) => ({
+  value,
+  label: ACCESS_TYPE_LABELS[value],
+}))
 
 const accessStatusOptions = [
   { value: 'active', label: 'Active' },
@@ -594,6 +608,15 @@ const paginationParams = reactive({
 })
 
 
+
+// Any filter edit makes the current list stale; nothing is fetched until Search.
+const hasPendingFilterChanges = ref(false)
+watch(
+  () => ({ ...filters }),
+  () => { hasPendingFilterChanges.value = true },
+  { deep: true },
+)
+
 const syncRoute = () => {
   const filteredQuery = filterQueryParams({
     ...route.query,
@@ -606,12 +629,16 @@ const syncRoute = () => {
 const onPageChange = async (pageNumber: number) => {
   filters.pageNo = pageNumber
   syncRoute()
+  hasPendingFilterChanges.value = false
   await loadSubscriberNewspapers()
 }
 
+// The filtered endpoint is only hit from here (Search button / pagination), never
+// on keystroke, so the first-load entitlements stay put until the admin searches.
 const applyFilters = async () => {
   filters.pageNo = 1
   syncRoute()
+  hasPendingFilterChanges.value = false
   await loadSubscriberNewspapers()
 }
 
@@ -626,17 +653,12 @@ const resetFilters = async () => {
   filters.endDate = ''
   filters.pageNo = 1
   syncRoute()
-  await loadSubscriberNewspapers()
+  // Back to the unfiltered view, which is the entitlement snapshot from first load.
+  await loadEntitlementsFromAccessDetails(selectedSubscriberId.value)
+  // The flag-resetting above re-triggers the deep watcher on the next tick.
+  await nextTick()
+  hasPendingFilterChanges.value = false
 }
-
-// Typing in the search box refetches from page 1, so debounce it.
-const debouncedSearch = debounce(async () => {
-  filters.pageNo = 1
-  syncRoute()
-  await loadSubscriberNewspapers()
-}, 350)
-
-watch(() => filters.query, debouncedSearch)
 
 // ─── Data fetching (real admin API) ──────────────────────────────────────────
 // Query params sent to GET admin/get-subscriber-newspapers/{id}.
@@ -653,6 +675,115 @@ const buildListQuery = (): SubscriberNewspapersQuery => ({
   pageSize: filters.pageSize,
 })
 
+// Subscription-level state applied to every plan-entitlement row.
+const deriveAccessStatus = (sub: SubscriberSubscription | null): SubscriberAccessStatus => {
+  if (!sub || !sub.isActive) return 'expired'
+  if (sub.daysRemaining <= 0) return 'expired'
+  if (sub.daysRemaining <= 7) return 'expiring_soon'
+  return 'active'
+}
+
+/** Maps the access-details payload's `newspaperEntitlements` into table rows (first load). */
+const buildRowsFromEntitlements = (details: SubscriberAccessDetails | null): SubscriberNewspaperAccessRow[] => {
+  if (!details) return []
+  const sub = details.subscription
+  if (!sub) return []
+  const status = deriveAccessStatus(sub)
+
+  return sub.newspaperEntitlements
+    .filter(isEntitledEdition)
+    .map((e: EntitledEdition): SubscriberNewspaperAccessRow => ({
+      id: e.id,
+      subscriberId: details.id,
+      newspaperId: e.id,
+      accessType: 'plan_entitlement',
+      accessTypeLabel: 'Plan Entitlement',
+      grantedVia: sub.planName,
+      sourceReference: sub.subscriptionIdentifier,
+      grantedAt: e.createdAt || sub.startDate,
+      expiresAt: sub.endDate,
+      revoked: false,
+      accessStatus: status,
+      newspaper: {
+        id: e.id,
+        title: e.title,
+        slug: e.slug,
+        price: e.price,
+        isFree: e.isFree,
+        publicationId: e.publicationId,
+        publicationName: e.publicationName,
+        editionNumber: e.editionNumber,
+        isPopular: false,
+        fullDescription: e.fullDescription,
+        isPublished: e.isPublished,
+        publishedDate: e.publicationDate,
+        createdAt: e.createdAt,
+      },
+    }))
+}
+
+/**
+ * The filtered endpoint returns a raw list of access records. Coerce each entry
+ * so the table can render even if the payload nests the edition under
+ * `newspaper`/`newspaperDetails` or omits the display labels.
+ */
+const normaliseAccessRow = (
+  raw: any,
+  fallback: { subscriberId: string; subscription: SubscriberSubscription | null },
+): SubscriberNewspaperAccessRow => {
+  const edition = raw?.newspaper ?? raw?.newspaperDetails ?? raw ?? {}
+  const accessType: SubscriberAccessSource = raw?.accessType ?? raw?.accessSource ?? 'plan_entitlement'
+
+  return {
+    id: String(raw?.id ?? edition.id ?? edition.uniqueId ?? `${accessType}-${edition.id ?? Math.random()}`),
+    subscriberId: raw?.subscriberId ?? fallback.subscriberId,
+    newspaperId: raw?.newspaperId ?? edition.id ?? String(raw?.id ?? ''),
+    accessType,
+    accessTypeLabel: raw?.accessTypeLabel ?? ACCESS_TYPE_LABELS[accessType] ?? 'Plan Entitlement',
+    grantedVia: raw?.grantedVia ?? fallback.subscription?.planName ?? '—',
+    sourceReference: raw?.sourceReference ?? fallback.subscription?.subscriptionIdentifier ?? '',
+    grantedAt: raw?.grantedAt ?? fallback.subscription?.startDate ?? edition.createdAt ?? '',
+    expiresAt: raw?.expiresAt ?? fallback.subscription?.endDate ?? null,
+    revoked: Boolean(raw?.revoked),
+    accessStatus: raw?.accessStatus ?? deriveAccessStatus(fallback.subscription),
+    newspaper: {
+      id: edition.id ?? raw?.newspaperId ?? '',
+      title: edition.title ?? raw?.newspaperTitle ?? 'Untitled edition',
+      slug: edition.slug ?? '',
+      price: edition.price ?? '0',
+      isFree: Boolean(edition.isFree),
+      publicationId: edition.publicationId ?? '',
+      publicationName: edition.publicationName ?? '',
+      editionNumber: edition.editionNumber ?? '',
+      isPopular: Boolean(edition.isPopular),
+      fullDescription: edition.fullDescription ?? '',
+      isPublished: edition.isPublished !== false,
+      publishedDate: edition.publicationDate ?? edition.publishedDate ?? '',
+      createdAt: edition.createdAt ?? '',
+    },
+  }
+}
+
+// First load: seed the table from the access-details payload's entitlements.
+const loadEntitlementsFromAccessDetails = async (subscriberId: string) => {
+  if (!subscriberId) return
+  try {
+    const details = await getSubscriberAccessDetails(subscriberId)
+    seedRowsFromAccessDetails(details)
+  } catch (error) {
+    console.error('Error loading subscriber access details', error)
+  }
+}
+
+// Applies already-fetched access details to the table + pagination (no refetch).
+const seedRowsFromAccessDetails = (details: SubscriberAccessDetails | null) => {
+  accessRows.value = buildRowsFromEntitlements(details)
+  paginationParams.totalCount = accessRows.value.length
+  paginationParams.totalPages = Math.max(1, Math.ceil(accessRows.value.length / filters.pageSize))
+  paginationParams.lowerBound = accessRows.value.length ? 1 : 0
+  paginationParams.upperBound = Math.min(filters.pageSize, accessRows.value.length)
+}
+
 const loadSubscriberNewspapers = async () => {
   const subscriberId = selectedSubscriberId.value
   if (!subscriberId) {
@@ -668,11 +799,26 @@ const loadSubscriberNewspapers = async () => {
   isShimmerLoading.value = true
   try {
     const result = await getSubscriberNewspapers(subscriberId, buildListQuery())
-    accessRows.value = result?.data ?? []
-    paginationParams.totalCount = result?.totalCount ?? 0
-    paginationParams.totalPages = Math.max(1, result?.totalPages ?? 1)
-    paginationParams.lowerBound = result?.lowerBound ?? 0
-    paginationParams.upperBound = result?.upperBound ?? 0
+
+    // The endpoint returns a raw list; tolerate a paginated envelope as well.
+    const list = Array.isArray(result) ? result : (result as any)?.data ?? []
+    const fallback = { subscriberId, subscription: accessProfile.value?.subscription ?? null }
+    accessRows.value = (list as any[]).map((raw) => normaliseAccessRow(raw, fallback))
+
+    if (Array.isArray(result)) {
+      // Raw list: the API already applies the filters, so the list length is the result set.
+      const total = accessRows.value.length
+      paginationParams.totalCount = total
+      paginationParams.totalPages = Math.max(1, Math.ceil(total / filters.pageSize))
+      paginationParams.lowerBound = total ? 1 : 0
+      paginationParams.upperBound = total
+    } else {
+      const paged = result as any
+      paginationParams.totalCount = paged?.totalCount ?? accessRows.value.length
+      paginationParams.totalPages = Math.max(1, paged?.totalPages ?? 1)
+      paginationParams.lowerBound = paged?.lowerBound ?? 0
+      paginationParams.upperBound = paged?.upperBound ?? accessRows.value.length
+    }
   } catch (error) {
     console.error('Error loading subscriber newspapers', error)
     $toast.error('Unable to load this subscriber’s newspapers.')
@@ -686,10 +832,12 @@ const loadSubscriberNewspapers = async () => {
   }
 }
 
-// The profile band above the list still comes from the access-details endpoint.
+// The profile band above the list comes from the access-details endpoint, and the
+// table is seeded from that same payload's newspaperEntitlements.
 const loadSubscriberAccess = async (subscriberId: string) => {
   if (!subscriberId) {
     accessProfile.value = null
+    seedRowsFromAccessDetails(null)
     isShimmerLoading.value = false
     return
   }
@@ -697,6 +845,7 @@ const loadSubscriberAccess = async (subscriberId: string) => {
   try {
     const details = await getSubscriberAccessDetails(subscriberId)
     accessProfile.value = details
+    seedRowsFromAccessDetails(details)
     // A deep-linked subscriber may sit beyond the directory page we loaded, so
     // make sure the picker can resolve a label for it.
     if (details) ensureSubscriberInDirectory(details)
@@ -704,6 +853,7 @@ const loadSubscriberAccess = async (subscriberId: string) => {
     console.error('Error loading subscriber access details', error)
     $toast.error('Unable to load this subscriber’s access details.')
     accessProfile.value = null
+    seedRowsFromAccessDetails(null)
   } finally {
     isShimmerLoading.value = false
   }
@@ -779,13 +929,14 @@ onMounted(async () => {
   }
 
   if (selectedSubscriberId.value) {
-    await Promise.all([
-      loadSubscriberAccess(selectedSubscriberId.value),
-      loadSubscriberNewspapers(),
-    ])
+    // First load uses ONLY the access-details payload (newspaperEntitlements);
+    // the filtered list endpoint is reserved for the Search button.
+    await loadSubscriberAccess(selectedSubscriberId.value)
   } else {
+    seedRowsFromAccessDetails(null)
     isShimmerLoading.value = false
   }
+  hasPendingFilterChanges.value = false
 })
 
 // ─── Badge & Format Helpers ──────────────────────────────────────────────────
