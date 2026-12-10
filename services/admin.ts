@@ -556,9 +556,13 @@ export interface SubscriberNewspapersQuery {
     pageSize?: number;
 }
 
-/** Paginated, filterable list of the newspapers a subscriber can access. */
+/**
+ * Paginated, filterable list of the newspapers a subscriber can access.
+ * The API returns a raw list for this endpoint, but tolerate a paginated
+ * envelope too so the caller can normalise whichever shape arrives.
+ */
 export async function getSubscriberNewspapers(subscriberId: string, query: SubscriberNewspapersQuery) {
-    const response = await gnpAdminUserHttpClient<BaseApiResponse<BasePaginationModel<SubscriberNewspaperAccessRow>>>(
+    const response = await gnpAdminUserHttpClient<BaseApiResponse<SubscriberNewspaperAccessRow[] | BasePaginationModel<SubscriberNewspaperAccessRow>>>(
         `admin/get-subscriber-newspapers/${subscriberId}`,
         "",
         { query }
