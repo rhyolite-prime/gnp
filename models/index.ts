@@ -1066,9 +1066,10 @@ export interface PartnerApiRequestLog {
 }
 
 // ── Subscriber Newspaper Access (admin) ────────────────────────────────────────────────────────
-// Data is sourced from getSubscriberAccessDetails() in services/admin.ts
-// (GET admin/get-subscriber-access/{id}); each access row is derived from the subscriber's
-// active subscription (SubscriberSubscription.newspaperEntitlements, user_subscriptions table).
+// The list is served by getSubscriberNewspapers() in services/admin.ts
+// (GET admin/get-subscriber-newspapers/{id}?accessType=&query=&publicationId=&status=&isFree=&isArchived=&startDate=&endDate=&pageNo=&pageSize=).
+// Filtering + pagination happen server-side; the subscriber profile above the list comes from
+// getSubscriberAccessDetails() (GET admin/get-subscriber-access/{id}).
 // Mirrors gnp-api tables: user_subscriptions.newspaper_entitlements, purchase_attempts,
 // GrantNewsPaperAccessDto grants, and free `newspapers` editions.
 

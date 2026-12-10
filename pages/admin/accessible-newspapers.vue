@@ -98,10 +98,10 @@
                 >
                   <template #option="{ option }">
                     <div class="flex min-w-0 flex-col py-0.5 text-left">
-                      <span class="truncate text-sm font-semibold text-gray-900">
+                      <span class="subscriber-option-name truncate text-sm font-semibold text-gray-900">
                         {{ option.firstName }} {{ option.lastName }}
                       </span>
-                      <span class="truncate text-xs text-gray-500">{{ option.email }}</span>
+                      <span class="subscriber-option-email truncate text-xs text-gray-500">{{ option.email }}</span>
                     </div>
                   </template>
                   <template #singleLabel="{ option }">
@@ -182,36 +182,6 @@
       </dl>
     </div>
 
-    <!-- Summary Chips -->
-    <div v-if="accessSummary" class="mb-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-      <div class="rounded-lg bg-white shadow-sm ring-1 ring-gray-900/5 px-4 py-3">
-        <p class="text-xs font-medium text-gray-500">Editions (matching)</p>
-        <p class="mt-1 text-xl font-bold text-gray-900">{{ toNumber(accessSummary.total) }}</p>
-      </div>
-      <div class="rounded-lg bg-white shadow-sm ring-1 ring-gray-900/5 px-4 py-3">
-        <p class="text-xs font-medium text-gray-500">Plan Entitlement</p>
-        <p class="mt-1 text-xl font-bold text-blue-700">{{ toNumber(accessSummary.planEntitlement) }}</p>
-      </div>
-      <div class="rounded-lg bg-white shadow-sm ring-1 ring-gray-900/5 px-4 py-3">
-        <p class="text-xs font-medium text-gray-500">Single-Copy</p>
-        <p class="mt-1 text-xl font-bold text-indigo-700">{{ toNumber(accessSummary.singleCopy) }}</p>
-      </div>
-      <div class="rounded-lg bg-white shadow-sm ring-1 ring-gray-900/5 px-4 py-3">
-        <p class="text-xs font-medium text-gray-500">Promo / Grants</p>
-        <p class="mt-1 text-xl font-bold text-amber-700">{{ toNumber(accessSummary.promoGrant) }}</p>
-      </div>
-      <div class="rounded-lg bg-white shadow-sm ring-1 ring-gray-900/5 px-4 py-3">
-        <p class="text-xs font-medium text-gray-500">Expiring / Expired</p>
-        <p class="mt-1 text-xl font-bold text-red-700">
-          {{ toNumber(accessSummary.expiringSoon + accessSummary.expired) }}
-        </p>
-      </div>
-      <div class="rounded-lg bg-white shadow-sm ring-1 ring-gray-900/5 px-4 py-3">
-        <p class="text-xs font-medium text-gray-500">Active Now</p>
-        <p class="mt-1 text-xl font-bold text-green-700">{{ toNumber(accessSummary.active) }}</p>
-      </div>
-    </div>
-
     <!-- Filters Toggle -->
     <div class="flex justify-end mb-4">
       <button
@@ -269,11 +239,11 @@
         </select>
       </div>
 
-      <!-- Access Status -->
+      <!-- Status -->
       <div class="flex flex-col">
-        <label class="block text-sm font-medium text-gray-700 mb-1">Access Status</label>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
         <select
-          v-model="filters.accessStatus"
+          v-model="filters.status"
           class="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6"
         >
           <option value="">All Statuses</option>
@@ -299,11 +269,23 @@
         </div>
       </div>
 
-      <!-- Edition Status -->
+      <!-- Pricing -->
       <div class="flex flex-col">
-        <label class="block text-sm font-medium text-gray-700 mb-1">Edition Status</label>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Pricing</label>
         <select
-          v-model="filters.editionStatus"
+          v-model="filters.isFree"
+          class="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6"
+        >
+          <option value="">Free &amp; Paid</option>
+          <option v-for="opt in freeAccessOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+        </select>
+      </div>
+
+      <!-- Archive State -->
+      <div class="flex flex-col">
+        <label class="block text-sm font-medium text-gray-700 mb-1">Archive State</label>
+        <select
+          v-model="filters.isArchived"
           class="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6"
         >
           <option value="">All Editions</option>
@@ -483,11 +465,10 @@ import { MagnifyingGlassIcon, FunnelIcon } from '@heroicons/vue/24/outline'
 import VueMultiselect from 'vue-multiselect'
 import 'vue-multiselect/dist/vue-multiselect.css'
 import { debounce } from 'lodash-es'
-import { getSubscriberAccessDetails, getSubscribers } from '~/services/admin'
-import { isEntitledEdition } from '~/models'
+import { getSubscriberAccessDetails, getSubscriberNewspapers, getSubscribers, getPublications } from '~/services/admin'
+import type { SubscriberNewspapersQuery } from '~/services/admin'
 import type {
   SubscriberAccessDetails,
-  SubscriberAccessSummary,
   SubscriberNewspaperAccessRow,
   SubscriberAccessStatus,
   SubscriberAccessSource,
@@ -552,24 +533,27 @@ const windowProgressPct = computed(() => {
 // ─── Filters ─────────────────────────────────────────────────────────────────
 const showFilters = ref(false)
 
+// Mirrors the query params accepted by GET admin/get-subscriber-newspapers/{id}.
 const filters = reactive({
   query: '',
   publicationId: '',
   accessType: '',
-  accessStatus: '',
-  editionStatus: '',
+  status: '',
+  isFree: '',
+  isArchived: '',
   startDate: '',
   endDate: '',
   pageNo: 1,
-  pageSize: 30,
+  pageSize: 20,
 })
 
-// Publications are derived from the editions the subscriber actually has access to.
+// Publications come from the admin publication directory so the option list is
+// not limited to whatever appears on the current page of results.
+const publicationDirectory = ref<{ id: string; name: string }[]>([])
 const publicationOptions = computed(() => {
   const map = new Map<string, string>()
-  for (const row of allRows.value) {
-    map.set(row.newspaper.publicationId, row.newspaper.publicationName)
-  }
+  for (const pub of publicationDirectory.value) map.set(pub.id, pub.name)
+  for (const row of accessRows.value) map.set(row.newspaper.publicationId, row.newspaper.publicationName)
   return Array.from(map, ([id, name]) => ({ id, name }))
 })
 
@@ -588,68 +572,27 @@ const accessStatusOptions = [
 ]
 
 const editionStatusOptions = [
-  { value: 'published', label: 'Published' },
-  { value: 'unpublished', label: 'Unpublished' },
+  { value: 'true', label: 'Archived' },
+  { value: 'false', label: 'Not Archived' },
+]
+
+const freeAccessOptions = [
+  { value: 'true', label: 'Free' },
+  { value: 'false', label: 'Paid' },
 ]
 
 // ─── List State ──────────────────────────────────────────────────────────────
-const allRows = ref<SubscriberNewspaperAccessRow[]>([])
+// The list is served (and paginated/filtered) by the API; nothing is filtered client-side.
+const accessRows = ref<SubscriberNewspaperAccessRow[]>([])
 const isShimmerLoading = ref(true)
 
-// Filtered + paginated views are derived client-side from the subscriber's
-// access details returned by getSubscriberAccessDetails.
-const filteredRows = computed<SubscriberNewspaperAccessRow[]>(() => {
-  let rows = allRows.value
-  const q = filters.query.trim().toLowerCase()
-  if (q) {
-    rows = rows.filter(
-      (r: SubscriberNewspaperAccessRow) =>
-        r.newspaper.title.toLowerCase().includes(q) ||
-        r.newspaper.editionNumber.toLowerCase().includes(q) ||
-        r.newspaper.publicationName.toLowerCase().includes(q),
-    )
-  }
-  if (filters.publicationId) rows = rows.filter((r: SubscriberNewspaperAccessRow) => r.newspaper.publicationId === filters.publicationId)
-  if (filters.accessType) rows = rows.filter((r: SubscriberNewspaperAccessRow) => r.accessType === filters.accessType)
-  if (filters.accessStatus) rows = rows.filter((r: SubscriberNewspaperAccessRow) => r.accessStatus === filters.accessStatus)
-  if (filters.editionStatus === 'published') rows = rows.filter((r: SubscriberNewspaperAccessRow) => r.newspaper.isPublished)
-  else if (filters.editionStatus === 'unpublished') rows = rows.filter((r: SubscriberNewspaperAccessRow) => !r.newspaper.isPublished)
-  if (filters.startDate) rows = rows.filter((r: SubscriberNewspaperAccessRow) => r.newspaper.publishedDate >= filters.startDate)
-  if (filters.endDate) rows = rows.filter((r: SubscriberNewspaperAccessRow) => r.newspaper.publishedDate <= filters.endDate)
-  return rows
+const paginationParams = reactive({
+  totalPages: 1,
+  totalCount: 0,
+  lowerBound: 0,
+  upperBound: 0,
 })
 
-const accessSummary = computed<SubscriberAccessSummary | null>(() => {
-  const rows = filteredRows.value
-  return {
-    total: rows.length,
-    planEntitlement: rows.filter((r: SubscriberNewspaperAccessRow) => r.accessType === 'plan_entitlement').length,
-    singleCopy: rows.filter((r: SubscriberNewspaperAccessRow) => r.accessType === 'single_copy_purchase').length,
-    promoGrant: rows.filter((r: SubscriberNewspaperAccessRow) => r.accessType === 'promo_grant').length,
-    freeAccess: rows.filter((r: SubscriberNewspaperAccessRow) => r.accessType === 'free_access').length,
-    active: rows.filter((r: SubscriberNewspaperAccessRow) => r.accessStatus === 'active').length,
-    expiringSoon: rows.filter((r: SubscriberNewspaperAccessRow) => r.accessStatus === 'expiring_soon').length,
-    expired: rows.filter((r: SubscriberNewspaperAccessRow) => r.accessStatus === 'expired').length,
-    revoked: rows.filter((r: SubscriberNewspaperAccessRow) => r.accessStatus === 'revoked').length,
-  }
-})
-
-const accessRows = computed<SubscriberNewspaperAccessRow[]>(() => {
-  const start = (filters.pageNo - 1) * filters.pageSize
-  return filteredRows.value.slice(start, start + filters.pageSize)
-})
-
-const paginationParams = computed(() => {
-  const totalCount = filteredRows.value.length
-  const totalPages = Math.max(1, Math.ceil(totalCount / filters.pageSize))
-  const start = (filters.pageNo - 1) * filters.pageSize
-  return {
-    totalPages,
-    totalCount,
-    lowerBound: totalCount === 0 ? 0 : start + 1,
-    upperBound: Math.min(start + filters.pageSize, totalCount),
-  }
-})
 
 const syncRoute = () => {
   const filteredQuery = filterQueryParams({
@@ -663,79 +606,90 @@ const syncRoute = () => {
 const onPageChange = async (pageNumber: number) => {
   filters.pageNo = pageNumber
   syncRoute()
+  await loadSubscriberNewspapers()
 }
 
 const applyFilters = async () => {
   filters.pageNo = 1
   syncRoute()
+  await loadSubscriberNewspapers()
 }
 
 const resetFilters = async () => {
   filters.query = ''
   filters.publicationId = ''
   filters.accessType = ''
-  filters.accessStatus = ''
-  filters.editionStatus = ''
+  filters.status = ''
+  filters.isFree = ''
+  filters.isArchived = ''
   filters.startDate = ''
   filters.endDate = ''
   filters.pageNo = 1
   syncRoute()
+  await loadSubscriberNewspapers()
 }
 
-const debouncedSearch = debounce(() => {
+// Typing in the search box refetches from page 1, so debounce it.
+const debouncedSearch = debounce(async () => {
   filters.pageNo = 1
-}, 300)
+  syncRoute()
+  await loadSubscriberNewspapers()
+}, 350)
 
 watch(() => filters.query, debouncedSearch)
 
 // ─── Data fetching (real admin API) ──────────────────────────────────────────
-const deriveAccessStatus = (sub: SubscriberAccessDetails['subscription']): SubscriberAccessStatus => {
-  if (!sub || !sub.isActive) return 'expired'
-  if (sub.daysRemaining <= 0) return 'expired'
-  if (sub.daysRemaining <= 7) return 'expiring_soon'
-  return 'active'
+// Query params sent to GET admin/get-subscriber-newspapers/{id}.
+const buildListQuery = (): SubscriberNewspapersQuery => ({
+  query: filters.query.trim(),
+  publicationId: filters.publicationId,
+  accessType: filters.accessType,
+  status: filters.status,
+  isFree: filters.isFree,
+  isArchived: filters.isArchived,
+  startDate: filters.startDate,
+  endDate: filters.endDate,
+  pageNo: filters.pageNo,
+  pageSize: filters.pageSize,
+})
+
+const loadSubscriberNewspapers = async () => {
+  const subscriberId = selectedSubscriberId.value
+  if (!subscriberId) {
+    accessRows.value = []
+    paginationParams.totalCount = 0
+    paginationParams.totalPages = 1
+    paginationParams.lowerBound = 0
+    paginationParams.upperBound = 0
+    isShimmerLoading.value = false
+    return
+  }
+
+  isShimmerLoading.value = true
+  try {
+    const result = await getSubscriberNewspapers(subscriberId, buildListQuery())
+    accessRows.value = result?.data ?? []
+    paginationParams.totalCount = result?.totalCount ?? 0
+    paginationParams.totalPages = Math.max(1, result?.totalPages ?? 1)
+    paginationParams.lowerBound = result?.lowerBound ?? 0
+    paginationParams.upperBound = result?.upperBound ?? 0
+  } catch (error) {
+    console.error('Error loading subscriber newspapers', error)
+    $toast.error('Unable to load this subscriber’s newspapers.')
+    accessRows.value = []
+    paginationParams.totalCount = 0
+    paginationParams.totalPages = 1
+    paginationParams.lowerBound = 0
+    paginationParams.upperBound = 0
+  } finally {
+    isShimmerLoading.value = false
+  }
 }
 
-const buildRows = (details: SubscriberAccessDetails): SubscriberNewspaperAccessRow[] => {
-  const sub = details.subscription
-  if (!sub) return []
-  const status = deriveAccessStatus(sub)
-  return sub.newspaperEntitlements
-    .filter(isEntitledEdition)
-    .map((e): SubscriberNewspaperAccessRow => ({
-      id: e.id,
-      subscriberId: details.id,
-      newspaperId: e.id,
-      accessType: 'plan_entitlement',
-      accessTypeLabel: 'Plan Entitlement',
-      grantedVia: sub.planName,
-      sourceReference: sub.subscriptionIdentifier,
-      grantedAt: e.createdAt || sub.startDate,
-      expiresAt: sub.endDate,
-      revoked: false,
-      accessStatus: status,
-      newspaper: {
-        id: e.id,
-        title: e.title,
-        slug: e.slug,
-        price: e.price,
-        isFree: e.isFree,
-        publicationId: e.publicationId,
-        publicationName: e.publicationName,
-        editionNumber: e.editionNumber,
-        isPopular: false,
-        fullDescription: e.fullDescription,
-        isPublished: e.isPublished,
-        publishedDate: e.publicationDate,
-        createdAt: e.createdAt,
-      },
-    }))
-}
-
+// The profile band above the list still comes from the access-details endpoint.
 const loadSubscriberAccess = async (subscriberId: string) => {
   if (!subscriberId) {
     accessProfile.value = null
-    allRows.value = []
     isShimmerLoading.value = false
     return
   }
@@ -743,19 +697,28 @@ const loadSubscriberAccess = async (subscriberId: string) => {
   try {
     const details = await getSubscriberAccessDetails(subscriberId)
     accessProfile.value = details
-    allRows.value = buildRows(details)
     // A deep-linked subscriber may sit beyond the directory page we loaded, so
     // make sure the picker can resolve a label for it.
     if (details) ensureSubscriberInDirectory(details)
-    const maxPage = Math.max(1, Math.ceil(allRows.value.length / filters.pageSize))
-    if (filters.pageNo > maxPage) filters.pageNo = maxPage
   } catch (error) {
     console.error('Error loading subscriber access details', error)
     $toast.error('Unable to load this subscriber’s access details.')
     accessProfile.value = null
-    allRows.value = []
   } finally {
     isShimmerLoading.value = false
+  }
+}
+
+const loadPublicationDirectory = async () => {
+  try {
+    const result = await getPublications({ pageNo: 1, pageSize: 200 })
+    publicationDirectory.value = (result?.data ?? []).map((pub: { id: string; name: string }) => ({
+      id: pub.id,
+      name: pub.name,
+    }))
+  } catch (error) {
+    console.error('Error loading publications', error)
+    publicationDirectory.value = []
   }
 }
 
@@ -797,7 +760,7 @@ const ensureSubscriberInDirectory = (details: SubscriberAccessDetails | null) =>
 
 // ─── Init (restore subscriberId/filters from query string, else first subscriber) ───
 onMounted(async () => {
-  await loadSubscriberDirectory()
+  await Promise.all([loadSubscriberDirectory(), loadPublicationDirectory()])
 
   const querySubscriberId = String(route.query.subscriberId || '')
   // Prefer a deep-linked subscriberId; fall back to the first directory entry.
@@ -806,13 +769,20 @@ onMounted(async () => {
   if (typeof route.query.query === 'string') filters.query = route.query.query
   if (typeof route.query.publicationId === 'string') filters.publicationId = route.query.publicationId
   if (typeof route.query.accessType === 'string') filters.accessType = route.query.accessType
-  if (typeof route.query.accessStatus === 'string') filters.accessStatus = route.query.accessStatus
-  if (typeof route.query.editionStatus === 'string') filters.editionStatus = route.query.editionStatus
+  if (typeof route.query.status === 'string') filters.status = route.query.status
+  if (typeof route.query.isFree === 'string') filters.isFree = route.query.isFree
+  if (typeof route.query.isArchived === 'string') filters.isArchived = route.query.isArchived
   if (typeof route.query.startDate === 'string') filters.startDate = route.query.startDate
   if (typeof route.query.endDate === 'string') filters.endDate = route.query.endDate
+  if (typeof route.query.pageNo === 'string' && Number(route.query.pageNo) > 0) {
+    filters.pageNo = Number(route.query.pageNo)
+  }
 
   if (selectedSubscriberId.value) {
-    await loadSubscriberAccess(selectedSubscriberId.value)
+    await Promise.all([
+      loadSubscriberAccess(selectedSubscriberId.value),
+      loadSubscriberNewspapers(),
+    ])
   } else {
     isShimmerLoading.value = false
   }
@@ -928,6 +898,15 @@ const publicationInitials = (name: string) =>
 }
 .subscriber-multiselect :deep(.multiselect__option--selected.multiselect__option--highlight) {
   @apply bg-primary-600 text-white;
+}
+/* The highlight/hover colour is red, so row text must flip to white with a
+   light email line; otherwise the dark slate text disappears on red. */
+.subscriber-multiselect :deep(.multiselect__option--highlight .subscriber-option-name),
+.subscriber-multiselect :deep(.multiselect__option--highlight .subscriber-option-email) {
+  @apply text-white;
+}
+.subscriber-multiselect :deep(.multiselect__option--highlight .subscriber-option-email) {
+  @apply text-white/80;
 }
 .subscriber-multiselect :deep(.multiselect__spinner) {
   @apply right-8 top-2.5 h-4 w-4 bg-transparent;
