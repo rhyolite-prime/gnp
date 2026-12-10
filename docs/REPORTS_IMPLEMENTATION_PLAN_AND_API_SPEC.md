@@ -720,24 +720,54 @@ interface PartnerQuotaSummary {
 - **Method & URL:** `POST /api/v1/reports/subscriber-account-status`
 - **Frontend Caller:** `generateSubscriberAccountStatusReport(dto)`
 - **PostgreSQL Tables:** `users`, `user_subscriptions`, `subscription_plans`, `payments`, `subscription_lifecycle_events` *(new)*
-- **Request Params:** `{ "startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD", "status": "active" | "inactive" | "pending", "plan": "standard" | "premium" | "corporate", "renewalWindowDays": 7 | 30 | 60 | 90 }`
-- **Response `result` Payload:**
-  - `summary`: `activeAccounts` (`number`), `expiredAccounts` (`number`), `renewedWithinWindow` (`number` — label becomes "Renewed (Last {renewalWindowDays} Days)"), `renewalRatePct` (`percent`)
-  - `charts`: `account_status_split` (`donut` — active subscription / expired subscription / registered-no-subscription / trial), `renewals_within_window` (`horizontal_bar` — counts for 7/30/60/90-day lookbacks), `active_vs_expired_trend` (`bar_line`, `span: "full"` — active + expired bars + renewal-rate `line` on `secondaryYAxisLabel: "Renewal Rate %"`)
-  - `rows[]` schema:
-    ```json
-    {
-      "account": "Ama Serwaa Mensah",
-      "email": "ama.mensah@example.com.gh",
-      "plan": "premium",
-      "status": "active",
-      "billingCycle": "Monthly",
-      "startedOn": "2026-09-28",
-      "expiresOn": "2026-10-28",
-      "lastRenewalOn": "2026-10-20",
-      "daysSinceRenewal": 3
-    }
-    ```
+- **Request body:**
+  ```json
+  {
+    "startDate": "YYYY-MM-DD",
+    "endDate": "YYYY-MM-DD",
+    "planId": "<subscription_plans.id> | null",
+    "renewalWindowDays": 30,
+    "pageNo": 1,
+    "pageSize": 5
+  }
+  ```
+  `planId: null` means all plans. The UI obtains plan IDs and labels from the same `admin/get-all-subscription-plans` listing used by `/admin/subscription-plans`. The date range includes subscriptions whose active interval overlaps the selected window (`startedOn <= endDate` and `expiresOn >= startDate`). There is intentionally no account-status request filter; active/expired status is reported as data. `renewalWindowDays` remains a separate 7/30/60/90-day lookback for the renewal KPI.
+- **Response `result` payload (the frontend renders this shape directly):**
+  ```json
+  {
+    "summary": [
+      { "key": "activeAccounts", "label": "Active Subscription Accounts", "value": 4218, "format": "number", "changePct": 3.2 },
+      { "key": "expiredAccounts", "label": "Expired Subscription Accounts", "value": 638, "format": "number", "changePct": -5.4 },
+      { "key": "renewedWithinWindow", "label": "Renewed (Last 30 Days)", "value": 512, "format": "number", "changePct": 6.8 },
+      { "key": "renewalRatePct", "label": "Renewal Rate", "value": 82.6, "format": "percent", "changePct": 2.4 }
+    ],
+    "charts": [
+      { "id": "account_status_split", "title": "Account & Subscription Split", "type": "donut", "items": [{ "name": "Active Subscription", "value": 4218 }, { "name": "Expired Subscription", "value": 638 }] },
+      { "id": "renewals_within_window", "title": "Renewals Within Lookback Windows", "type": "horizontal_bar", "labels": ["Last 7 Days", "Last 30 Days", "Last 60 Days", "Last 90 Days"], "series": [{ "name": "Subscriptions Renewed", "data": [128, 512, 968, 1420] }] },
+      { "id": "active_vs_expired_trend", "title": "Active vs Expired Accounts by Month", "type": "bar_line", "span": "full", "labels": ["May", "Jun", "Jul", "Aug", "Sep", "Oct"], "series": [{ "name": "Active", "type": "bar", "data": [3820, 3912, 3996, 4078, 4152, 4218] }, { "name": "Expired", "type": "bar", "data": [742, 716, 694, 672, 654, 638] }, { "name": "Renewal Rate", "type": "line", "yAxisIndex": 1, "data": [79.2, 79.8, 80.4, 81.1, 81.9, 82.6] }]
+    ],
+    "columns": [
+      { "key": "account", "label": "Account", "format": "text" },
+      { "key": "email", "label": "Email", "format": "text" },
+      { "key": "plan", "label": "Plan", "format": "text" },
+      { "key": "status", "label": "Status", "format": "badge" },
+      { "key": "billingCycle", "label": "Billing", "format": "text" },
+      { "key": "startedOn", "label": "Started", "format": "date" },
+      { "key": "expiresOn", "label": "Expires", "format": "date" },
+      { "key": "lastRenewalOn", "label": "Last Renewal", "format": "date" },
+      { "key": "daysSinceRenewal", "label": "Days Since Renewal", "align": "right", "format": "number" }
+    ],
+    "rows": [
+      { "account": "Ama Serwaa Mensah", "email": "ama.mensah@example.com.gh", "plan": "Premium All-6 Publications", "status": "active", "billingCycle": "Monthly", "startedOn": "2026-09-28", "expiresOn": "2026-10-28", "lastRenewalOn": "2026-10-20", "daysSinceRenewal": 3 },
+      { "account": "Kwame Boateng", "email": "kwame.boateng@example.com.gh", "plan": "Standard", "status": "active", "billingCycle": "Monthly", "startedOn": "2026-10-01", "expiresOn": "2026-10-31", "lastRenewalOn": "2026-10-12", "daysSinceRenewal": 11 },
+      { "account": "Efua Nyarko", "email": "e.nyarko@glaghana.org", "plan": "Corporate", "status": "active", "billingCycle": "Annual", "startedOn": "2026-08-15", "expiresOn": "2026-11-15", "lastRenewalOn": "2026-09-30", "daysSinceRenewal": 23 },
+      { "account": "Yaw Ofori-Atta", "email": "y.ofori-att@mogep.gov.gh", "plan": "Corporate", "status": "active", "billingCycle": "Annual", "startedOn": "2025-11-01", "expiresOn": "2026-10-30", "lastRenewalOn": "2026-08-19", "daysSinceRenewal": 65 },
+      { "account": "Abena Asare", "email": "abena.asare@glaghana.org", "plan": "Standard", "status": "active", "billingCycle": "Monthly", "startedOn": "2026-08-20", "expiresOn": "2026-10-24", "lastRenewalOn": "2026-10-19", "daysSinceRenewal": 4 }
+    ],
+    "pagination": { "pageNo": 1, "pageSize": 5, "totalCount": 7, "totalPages": 2 }
+  }
+  ```
+  `rows` contains only the requested page; `totalCount` and `totalPages` describe the full filtered result. The table pager requests the next page using the same report filters and pagination fields. Keep `summary`, `charts`, `columns`, `rows`, and `pagination` keys stable so the frontend and backend share this contract.
 
 ---
 

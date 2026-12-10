@@ -36,7 +36,7 @@ export const MOCK_REPORT_GROUPS = [
     description: 'Analyze user demographics, account statuses, and plan distributions.',
     reports: [
       { id: 'subscriber_demographics', name: 'Subscriber Demographics & Status', description: 'Summary of all registered users and their account states.', parameters: ['status', 'dateRange'] },
-      { id: 'subscriber_account_status', name: 'Subscriber Account Status', description: 'Active accounts, expired subscriptions, and renewals within the last X days.', parameters: ['status', 'plan', 'renewalWindow'] },
+      { id: 'subscriber_account_status', name: 'Subscriber Account Status', description: 'Active and expired subscription accounts, with renewal activity for a selected date range and plan.', parameters: ['dateRange', 'plan', 'renewalWindow'] },
       { id: 'plan_distribution', name: 'Subscription Plan Distribution', description: 'Number of subscribers per plan type.', parameters: ['plan'] },
       { id: 'subscriber_retention_cohorts', name: 'Subscriber Retention Cohorts', description: 'Month-over-month retention cohorts and lifetime value.', parameters: ['dateRange', 'plan'] },
     ],
@@ -150,6 +150,14 @@ export function getMockReportData(reportIdOrSlug, params = {}) {
           return false;
         }
       }
+      if (resolvedId === 'subscriber_account_status' && params.startDate && params.endDate) {
+        // Include subscriptions whose active interval overlaps the selected report window.
+        const startedOn = row.startedOn || row.startDate;
+        const expiresOn = row.expiresOn || row.endDate;
+        if ((startedOn && startedOn > params.endDate) || (expiresOn && expiresOn < params.startDate)) {
+          return false;
+        }
+      }
       if (params.channel && params.channel !== 'all') {
         if (row.channel && String(row.channel).toLowerCase() !== String(params.channel).toLowerCase()) {
           return false;
@@ -157,6 +165,16 @@ export function getMockReportData(reportIdOrSlug, params = {}) {
       }
       return true;
     });
+  }
+
+  if (resolvedId === 'subscriber_account_status') {
+    const allRows = clone.rows || [];
+    const pageSize = Math.max(1, Number(params.pageSize) || 10);
+    const totalCount = allRows.length;
+    const totalPages = Math.ceil(totalCount / pageSize);
+    const pageNo = Math.min(Math.max(1, Number(params.pageNo) || 1), Math.max(totalPages, 1));
+    clone.rows = allRows.slice((pageNo - 1) * pageSize, pageNo * pageSize);
+    clone.pagination = { pageNo, pageSize, totalCount, totalPages };
   }
 
   return clone;
