@@ -6,26 +6,27 @@
   >
     <!-- Ambient artwork -->
     <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-      <div class="absolute -right-28 -top-36 h-[30rem] w-[30rem] rounded-full bg-primary-100/70 blur-3xl" />
-      <div class="absolute -left-32 top-40 h-[22rem] w-[22rem] rounded-full bg-orange-100/50 blur-3xl" />
+      <div class="absolute -right-28 -top-24 h-[22rem] w-[22rem] rounded-full bg-primary-100/70 blur-3xl" />
+      <div class="absolute -left-32 top-24 h-[16rem] w-[16rem] rounded-full bg-orange-100/50 blur-3xl" />
       <div class="absolute inset-y-0 left-1/4 hidden w-px bg-stone-900/[0.05] lg:block" />
       <div class="absolute inset-y-0 left-1/2 hidden w-px bg-stone-900/[0.05] lg:block" />
       <div class="absolute inset-y-0 left-3/4 hidden w-px bg-stone-900/[0.05] lg:block" />
     </div>
 
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div class="grid items-center gap-12 py-14 sm:py-16 lg:grid-cols-12 lg:gap-12 lg:py-24">
+      <div class="grid items-center gap-8 py-8 sm:py-10 lg:grid-cols-12 lg:gap-10 lg:py-12">
         <!-- Copy -->
         <div class="lg:col-span-6">
+          
 
           <h1
             id="home-hero-title"
-            class="mt-6 text-[2.55rem] font-extrabold leading-[1.03] tracking-[-0.035em] text-stone-900 sm:text-[3.4rem] lg:text-[3.15rem] xl:text-[3.9rem]"
+            class="mt-4 text-[2rem] font-extrabold leading-[1.05] tracking-[-0.03em] text-stone-900 sm:text-[2.5rem] lg:text-[2.25rem] xl:text-[2.6rem]"
           >
             <span class="block">Ghana's Leading</span>
             <span class="relative mt-1 block w-fit pr-2">
               <span
-                class="bg-gradient-to-br from-primary-700 via-primary-600 to-primary-500 bg-clip-text font-display italic font-medium text-transparent"
+                class="bg-gradient-to-br from-primary-700 via-primary-600 to-primary-500 bg-clip-text text-transparent"
               >
                 Digital News
               </span>
@@ -47,17 +48,17 @@
             <span class="mt-1 block">Platform</span>
           </h1>
 
-          <p class="mt-6 max-w-xl text-base leading-7 text-stone-600 sm:mt-7 sm:text-lg sm:leading-8">
+          <p class="mt-4 max-w-xl text-sm leading-6 text-stone-600 sm:mt-5 sm:text-[0.95rem] sm:leading-7">
             Access digital versions of Ghana's most trusted newspapers including
             <span class="font-semibold text-stone-800">Daily Graphic, Graphic Business,
             Graphic Sports and The Mirror</span> and more — on any device, anywhere in the
             world.
           </p>
 
-          <div class="mt-8 flex flex-col gap-3 sm:mt-9 sm:flex-row sm:items-center sm:gap-4">
+          <div class="mt-6 flex flex-col gap-3 sm:mt-7 sm:flex-row sm:items-center sm:gap-4">
             <button
               type="button"
-              class="group inline-flex min-h-[3.25rem] items-center justify-center gap-2.5 rounded-xl bg-primary-600 px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-primary-600/25 transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary-700 hover:shadow-xl hover:shadow-primary-600/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2 active:translate-y-0"
+              class="group inline-flex min-h-[3rem] items-center justify-center gap-2.5 rounded-xl bg-primary-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-primary-600/25 transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary-700 hover:shadow-xl hover:shadow-primary-600/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2 active:translate-y-0"
               @click="startReading"
             >
               Get Started
@@ -68,7 +69,7 @@
 
             <NuxtLink
               to="/learn-more"
-              class="group inline-flex min-h-[3.25rem] items-center justify-center gap-2.5 rounded-xl border border-stone-300 bg-white px-7 py-3.5 text-sm font-bold text-stone-800 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-stone-400 hover:bg-stone-50 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-400 focus-visible:ring-offset-2"
+              class="group inline-flex min-h-[3rem] items-center justify-center gap-2.5 rounded-xl border border-stone-300 bg-white px-6 py-3 text-sm font-bold text-stone-800 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-stone-400 hover:bg-stone-50 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-400 focus-visible:ring-offset-2"
             >
               <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4 text-primary-600" aria-hidden="true">
                 <path d="M3.5 5.25A1.75 1.75 0 0 1 5.25 3.5H9v13H5.25a1.75 1.75 0 0 1-1.75-1.75V5.25Zm13 0A1.75 1.75 0 0 0 14.75 3.5H11v13h3.75a1.75 1.75 0 0 0 1.75-1.75V5.25Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
@@ -82,12 +83,12 @@
         <!-- Artwork -->
         <div class="relative mx-auto w-full max-w-md lg:col-span-6 lg:max-w-none">
           <div
-            class="absolute -inset-x-3 bottom-4 top-10 -z-10 rounded-[2.25rem] bg-gradient-to-br from-primary-600/12 via-primary-100/40 to-transparent"
+            class="absolute -inset-x-3 bottom-2 top-6 -z-10 rounded-[2rem] bg-gradient-to-br from-primary-600/12 via-primary-100/40 to-transparent"
             aria-hidden="true"
           />
 
           <figure
-            class="group relative overflow-hidden rounded-[1.75rem] shadow-2xl shadow-stone-900/20 ring-1 ring-stone-900/10"
+            class="group relative h-[300px] overflow-hidden rounded-[1.5rem] shadow-xl shadow-stone-900/15 ring-1 ring-stone-900/10 sm:h-[340px] lg:h-[380px] [&>div]:!aspect-auto [&>div]:!h-full"
           >
             <WelcomeSlider />
 
@@ -127,7 +128,7 @@
       </div>
 
       <!-- Mastheads -->
-      <div class="border-t border-stone-200/80 py-5">
+        <div class="border-t border-stone-200/80 py-3 sm:py-4">
         <div
           class="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-[10px] font-bold uppercase tracking-[0.16em] text-stone-400 sm:justify-between sm:text-[11px] sm:tracking-[0.18em]"
         >

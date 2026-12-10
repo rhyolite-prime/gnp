@@ -41,8 +41,16 @@
             :class="isCurrent(page) ? 'border-red-500 bg-red-50 ring-2 ring-red-500/30' : 'border-gray-200 bg-gray-50 hover:border-red-400'"
           >
             <div class="relative flex aspect-[3/4] items-center justify-center overflow-hidden rounded-lg bg-white">
-              <img v-if="thumbnail(page)" :src="thumbnail(page)" alt="" loading="lazy" decoding="async" class="h-full w-full object-contain" @error="failedThumbnails.add(page.id)" />
-              <span v-else class="text-3xl text-gray-300" aria-hidden="true">▤</span>
+              <img v-if="thumbnail(page)" :src="thumbnail(page)" alt="" loading="lazy" decoding="async" class="h-full w-full object-contain" @error="handleThumbnailError(page)" />
+              <div v-else-if="loadingThumbnails[page.id]" class="h-full w-full animate-pulse bg-gray-200" aria-hidden="true"></div>
+              <ArchivePageThumbnail
+                v-else
+                :publication-name="page.publicationName || props.metadata?.publicationName || 'Archive'"
+                :date-label="formatArchivePublicationDate(page.publicationDate) || ''"
+                :thumbnail-url="archiveThumbnail(page.thumbnailId)"
+                accent="#b91c1c"
+                variant="mini"
+              />
               <span v-if="isCurrent(page)" class="absolute inset-x-0 bottom-0 bg-red-600 py-0.5 text-center text-[10px] font-bold uppercase tracking-wider text-white">Reading</span>
             </div>
             <p class="mt-1.5 text-center text-xs font-bold" :class="isCurrent(page) ? 'text-red-700' : 'text-gray-800 group-hover:text-red-600'">
@@ -64,6 +72,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue';
 import type { ArchiveAccessMetadata, ArchiveSearchItem } from '~/models';
+import { getArchiveThumbnail } from '~/services/archives';
 import { getRelatedArchivedContent } from '~/services/newsPapers';
 import type { KeepReadingPage } from '~/utils/archiveRecommendations';
 import {
@@ -92,6 +101,8 @@ const listEl = ref<HTMLElement | null>(null);
 const pages = ref<KeepReadingPage[]>([]);
 const loading = ref(true);
 const error = ref('');
+const thumbnailUrls = reactive<Record<string, string>>({});
+const loadingThumbnails = reactive<Record<string, boolean>>({});
 const failedThumbnails = reactive(new Set<string>());
 /** Records seen so far, by id: lets a page keep its thumbnail and number once it becomes the one being read. */
 const known = new Map<string, KeepReadingPage>();
@@ -100,7 +111,41 @@ let generation = 0;
 const title = computed(() => pages.value.every(page => page.sameEdition) ? 'Pages in this edition' : 'Related archive pages');
 
 function isCurrent(page: KeepReadingPage) { return isCurrentArchivePage(page, props.currentId, props.metadata); }
-function thumbnail(page: KeepReadingPage) { return failedThumbnails.has(page.id) ? '' : archiveThumbnail(page.thumbnailId); }
+function thumbnail(page: KeepReadingPage) {
+  if (failedThumbnails.has(page.id)) return '';
+  return thumbnailUrls[page.id] || '';
+}
+
+async function loadArchiveThumbnail(fileId: string) {
+  if (!import.meta.client || !fileId) return;
+  if (thumbnailUrls[fileId] || loadingThumbnails[fileId] || failedThumbnails.has(fileId)) return;
+
+  loadingThumbnails[fileId] = true;
+  try {
+    const url = await getArchiveThumbnail(fileId);
+    if (url) {
+      thumbnailUrls[fileId] = url;
+    } else {
+      failedThumbnails.add(fileId);
+    }
+  } catch (error) {
+    failedThumbnails.add(fileId);
+    console.error('Failed to load archive thumbnail', error);
+  } finally {
+    loadingThumbnails[fileId] = false;
+  }
+}
+
+async function loadPageThumbnail(page: KeepReadingPage) {
+  if (!page?.id) return;
+  return loadArchiveThumbnail(page.id);
+}
+
+function handleThumbnailError(page: KeepReadingPage) {
+  if (!page?.id) return;
+  delete thumbnailUrls[page.id];
+  failedThumbnails.add(page.id);
+}
 function editionLabel(page: KeepReadingPage) { return [page.publicationName, formatArchivePublicationDate(page.publicationDate)].filter(Boolean).join(' · '); }
 function pageLabel(page: KeepReadingPage) {
   const where = page.sameEdition ? '' : `${editionLabel(page)}, `;
@@ -184,5 +229,13 @@ watch(() => [props.currentId, props.metadata?.newspaperId, props.metadata?.publi
   load();
 });
 watch([() => props.currentId, pages], revealCurrent, { flush: 'post' });
+watch(pages, (nextPages) => {
+  if (!import.meta.client) return;
+  for (const page of nextPages) {
+    if (page.id) {
+      loadPageThumbnail(page);
+    }
+  }
+}, { immediate: true });
 onBeforeUnmount(() => { generation++; });
 </script>

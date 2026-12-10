@@ -1,4 +1,4 @@
-import type { PartnerStats, Role, CommercialPartner, PartnerSubscriberSubscriptionSummary, PartnerEngagementReport, PartnerSubscriber, CommercialPartnerApiKey, PartnerAnalyticsCharts, BaseApiResponse, BasePaginationModel, AdminUser } from "~/models";
+import type { PartnerStats, Permission, Role, CommercialPartner, PartnerSubscriberSubscriptionSummary, PartnerEngagementReport, PartnerSubscriber, CommercialPartnerApiKey, PartnerAnalyticsCharts, BaseApiResponse, BasePaginationModel, AdminUser } from "~/models";
 
  
 export async function getPartnerStats() {
@@ -49,7 +49,7 @@ export async function activateCommercialPartnerApiKey(keyId: string) {
 }
 
 export async function deleteCommercialPartnerApiKey(keyId: string) {
-    const response = await partnerHttpClient<BaseApiResponse<object>>(`partners/update-partner-api-key?id=${keyId}`, "", {
+    const response = await partnerHttpClient<BaseApiResponse<object>>(`partners/delete-partner-api-key?id=${keyId}`, "", {
         method: "delete",
     });
     return response.success;
@@ -160,6 +160,12 @@ export async function updatePartnerSettings(file?: File, requireTwoFactorAuth?: 
 
 
 //roles
+
+export async function getPartnerAdminPermissions() {
+ 
+    const response = await partnerHttpClient<BaseApiResponse<Permission[]>>('partners/get-all-permissions', "");
+    return response.result;
+}
 
 export async function getPartnerRoles(query: object) {
  

@@ -1,4 +1,4 @@
-import type { NewsPaper, Affiliate, Video, Publication, Payment, CommercialPartner, AdminUser,UserGroup, PartnerSubscriberSubscriptionSummary,Permission, Role, PartnerInvoiceStat, SubscriptionSummary, Subscriber, CommercialPartnerStat, NewsPaperIngestionResponse, BaseApiResponse, BasePaginationModel, CommercialPartnerApiKey, PartnerInvoice, PartnerApiRequestLog, PartnerApiRequestLogQuery } from "~/models";
+import type { NewsPaper, Affiliate, SubscriberAccessDetails, SubscriberNewspaperAccessRow, Video, Publication, Payment, CommercialPartner, AdminUser,UserGroup, PartnerSubscriberSubscriptionSummary,Permission, Role, PartnerInvoiceStat, SubscriptionSummary, Subscriber, CommercialPartnerStat, NewsPaperIngestionResponse, BaseApiResponse, BasePaginationModel, CommercialPartnerApiKey, PartnerInvoice, PartnerApiRequestLog, PartnerApiRequestLogQuery } from "~/models";
 
 //publication setups
 
@@ -526,10 +526,47 @@ export async function deleteFileAsset(id: string, bucketName: string) {
     return response;
 }
 
-// subscribers
+// subscribers => 
+
+export async function getSubscriberAccessDetails(id: string) {
+    const response = await gnpAdminUserHttpClient<BaseApiResponse<SubscriberAccessDetails>>(`admin/get-subscriber-access/${id}`, "");
+    return response.result;
+}
 
 export async function getSubscribers(query: object) {
     const response = await gnpAdminUserHttpClient<BaseApiResponse<BasePaginationModel<Subscriber[]>>>('admin/get-subscribers', "", { query });
+    return response.result;
+}
+
+export interface SubscriberNewspapersQuery {
+    /** Free-text match on edition title / publication. */
+    query?: string;
+    publicationId?: string;
+    /** plan_entitlement | single_copy_purchase | promo_grant | free_access */
+    accessType?: string;
+    /** active | expiring_soon | expired | revoked */
+    status?: string;
+    /** YYYY-MM-DD lower bound on the edition's publication date. */
+    startDate?: string;
+    /** YYYY-MM-DD upper bound on the edition's publication date. */
+    endDate?: string;
+    isFree?: boolean | string;
+    isArchived?: boolean | string;
+    pageNo?: number;
+    pageSize?: number;
+}
+
+/**
+ * Paginated, filterable list of the newspapers a subscriber can access.
+ * The API returns a raw list for this endpoint, but tolerate a paginated
+ * envelope too so the caller can normalise whichever shape arrives.
+ */
+export async function getSubscriberNewspapers(subscriberId: string, query: SubscriberNewspapersQuery) {
+    const response = await gnpAdminUserHttpClient<BaseApiResponse<SubscriberNewspaperAccessRow[] | BasePaginationModel<SubscriberNewspaperAccessRow>>>(
+        `admin/get-subscriber-newspapers/${subscriberId}`,
+        "",
+        { query }
+    );
     return response.result;
 }
 

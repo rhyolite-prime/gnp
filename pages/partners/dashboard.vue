@@ -16,12 +16,6 @@
              <p class="text-slate-400 mt-1">Manage bulk subscriptions, generate reports, and configure integrations.</p>
            </div>
            <div class="flex items-center gap-3">
-              <NuxtLink
-                to="/partners/dashboard/docs"
-                class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl border border-white/10 bg-white/5 text-white hover:bg-white/10 transition-all transform hover:scale-[1.02] shadow-sm cursor-pointer whitespace-nowrap font-bold text-sm">
-                <QuestionMarkCircleIcon class="w-5 h-5 mr-2 text-slate-300" />
-                Help & Docs
-              </NuxtLink>
              <button v-if="false" class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-primary-600 text-white font-bold hover:bg-primary-700 transition-all transform hover:scale-[1.02] shadow-md shadow-primary-500/20 cursor-pointer whitespace-nowrap text-sm">
                <UserPlusIcon class="w-5 h-5 mr-2" />
                Invite Team Member
@@ -54,6 +48,7 @@
             </NuxtLink>
             
             <NuxtLink 
+               v-if="false"
                to="/partners/dashboard/reports"
                exact-active-class="border-primary-500 text-white" 
                class="border-b-2 border-transparent pb-4 px-1 text-sm font-bold text-slate-400 hover:text-white hover:border-slate-500 whitespace-nowrap transition-colors flex items-center">

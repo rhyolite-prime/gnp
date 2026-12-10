@@ -38,3 +38,18 @@ export async function updateProfile(payload: object) {
     
     return response.success;
 }
+
+/**
+ * Replaces the account's provisional email with the reader's personal email.
+ * Uses the dedicated provisional-email endpoint, which only needs the new
+ * email address; the request is authenticated with the reader's JWT via
+ * `gnpUserHttpClient`.
+ */
+export async function setPersonalEmail(payload: { email: string }) {
+    const response = await gnpUserHttpClient<BaseApiResponse<object>>('users/update-provisional-email', "", {
+        method: "post",
+        body: { email: payload.email.trim() },
+    });
+
+    return response.success;
+}

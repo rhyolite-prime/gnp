@@ -4,6 +4,7 @@ export interface BaseApiResponse<T> {
     message: string;
     unAuthorizedRequest: boolean;
     error: Error;
+    targetUrl?: string;
 }
 
   
@@ -121,7 +122,28 @@ export interface NewsPaperEntitlementResponseModel {
 export interface AccountStatusResponseModel {
     hasPassword: boolean;
     hasUsername: boolean;
-    email: string;
+    /**
+     * True when the account is still on a system-generated provisional email
+     * (e.g. from a guest purchase) and the reader must replace it with a
+     * personal email address. Returned by `auth/check-account-status` as
+     * `result.hasProvisionalEmail`.
+     */
+    hasProvisionalEmail: boolean;
+    email?: string;
+}
+
+export interface PasswordResetResponseModel {
+    status?: string;
+    message?: string;
+    email?: string;
+    identifier?: string;
+}
+
+export interface ResetUnauthenticatedUserPasswordPayload {
+    password: string;
+    passwordConfirm: string;
+    confirmPassword?: string;
+    token: string;
 }
 
 export interface OtpResponseModel {
@@ -156,12 +178,47 @@ export interface AdminSigninResponseModel extends SigninResponseModel {
 
 export interface PartnerSigninResponseModel {
     partnerEmail: string;
+    partnerUserEmail?: string;
     fullName: string;
     token: string;
     partnerName: string;
     partnerUserId: string;
     requiresTwoFactorAuth: boolean;
     requestId: string;
+}
+
+/**
+ * Result of `POST auth/verify-partner-invitation` — the invitation an admin user
+ * opens from `/partner/accept-invitation/{token}` before setting a password.
+ */
+export interface PartnerInvitationVerification {
+    invitationId: string;
+    partnerId: string;
+    partnerName: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    /** e.g. "Pending" — anything other than pending means it can no longer be accepted. */
+    status: string;
+    expiresAt: string;
+}
+
+/** Result of `POST auth/accept-partner-invitation`. */
+export interface PartnerInvitationAcceptance {
+    id: string;
+    invitationId: string;
+    partnerId: string;
+    partnerName: string;
+    email: string;
+    status: string;
+    acceptedAt: string;
+    requireTwoFactorAuth: boolean;
+}
+
+export interface AcceptPartnerInvitationPayload {
+    token: string;
+    password: string;
+    confirmPassword: string;
 }
 
 export interface AffiliateSigninResponseModel {
@@ -466,6 +523,99 @@ export interface Payment extends BaseEntityModel {
     status: string;
 }
 
+export interface SubscriberAccessDetails {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phoneNumber: string;
+  country: string;
+  isActive: boolean;
+  /** Derived, matches the admin subscriber-list filters. */
+  accountType: 'regular' | 'partner' | 'affiliate';
+  partnerId: string | null;
+  partnerName: string | null;
+  /** ISO-8601 UTC, e.g. "2026-10-23T08:12:00Z"; null when never active. */
+  lastActive: string | null;
+  /** ISO-8601 UTC. */
+  createdAt: string;
+  /** null when the subscriber has no active subscription row. */
+  subscription: SubscriberSubscription | null;
+}
+
+
+export interface SubscriberSubscription {
+  subscriptionIdentifier: string;
+  subscriptionId: string;
+  subscriptionPlanId: string | null;
+  /** Falls back to subscriptionPlanDescription when the plan row is missing. */
+  planName: string;
+  planType: string | null;
+  /** Passed through as stored, e.g. "Monthly" (not re-cased). */
+  billingCycle: string;
+  subscriptionPlanDescription: string;
+  /** Discounted, cycle-aware, e.g. "GHS 89.00 / month"; null if no price. */
+  pricing: string | null;
+  /** subscription_plans.target_publications, verbatim. */
+  targetPublications: string[];
+  /** Subset of targetPublications that are absolute URLs. */
+  paths: string[];
+  /** One row per entitled newspaper edition, newest edition first. */
+  newspaperEntitlements: NewspaperEntitlement[];
+  isActive: boolean;
+  /** YYYY-MM-DD */
+  startDate: string;
+  /** YYYY-MM-DD */
+  endDate: string;
+  /** Currently always equals endDate. */
+  nextRenewalDate: string;
+  /** Clamped at 0. */
+  daysRemaining: number;
+  entitlementCount: number;
+}
+
+export type NewspaperEntitlement =
+  | EntitledEdition
+  | UnavailableEntitlement;
+
+/** The edition row exists and is readable. */
+export interface EntitledEdition {
+  id: string;
+  uniqueId: string;
+  isAvailable: true;
+  title: string;
+  slug: string;
+  /** Decimal string, e.g. "2.10". */
+  price: string;
+  editionNumber: string;
+  /** May be an empty string. */
+  fullDescription: string;
+  isPublished: boolean;
+  isFree: boolean;
+  publicationId: string;
+  publicationName: string;
+  /** YYYY-MM-DD */
+  publicationDate: string;
+  /** Entitlement's own createdAt when present, else ISO-8601 UTC of the edition. */
+  createdAt: string;
+}
+
+/** Entitlement points at an id with no newspapers row; kept so access isn't hidden. */
+export interface UnavailableEntitlement {
+  id: string;
+  uniqueId: string;
+  isAvailable: false;
+  publicationDate: null;
+  /** null when the entitlement entry carried no createdAt. */
+  createdAt: string | null;
+}
+
+/** Narrows the union. */
+export const isEntitledEdition = (
+  e: NewspaperEntitlement,
+): e is EntitledEdition => e.isAvailable === true;
+
+
 export interface Coupon extends BaseEntityModel {
 
     code: string;
@@ -516,6 +666,29 @@ export interface CommercialPartner extends BaseEntityModel {
     subAccountEnabled: boolean;
     requireTwoFactorAuth: boolean;
     createdAt: string;
+    /** Billing cycle of the partner's own (inherited) subscription, e.g. Annual / Monthly. */
+    defaultBillingCycle?: string;
+    /** Start date of the partner account's subscription — inherited by new subscribers. */
+    subscriptionStartDate?: string;
+    /** Expiry date of the partner account's subscription — the ceiling for inherited access. */
+    subscriptionEndDate?: string;
+}
+
+/**
+ * How a subscriber added by a partner admin receives subscription access.
+ *
+ * - `full`     → inherits the partner account's full subscription window (start → end)
+ * - `duration` → a shorter window that must sit inside the partner's subscription period
+ */
+export type PartnerSubscriptionGrantMode = 'full' | 'duration';
+
+/** Payload sent to `partners/create-subscriber` for the subscription grant choice. */
+export interface PartnerSubscriberGrantPayload {
+    subscriptionGrantMode: PartnerSubscriptionGrantMode;
+    subscriptionStartDate: string;
+    subscriptionEndDate: string;
+    durationInDays: number | null;
+    inheritsPartnerSubscription: boolean;
 }
 
 export interface UserAccountMetaData {
@@ -893,7 +1066,10 @@ export interface PartnerApiRequestLog {
 }
 
 // ── Subscriber Newspaper Access (admin) ────────────────────────────────────────────────────────
-// GET admin/subscribers/{subscriberId}/newspaper-access (mock-backed via ~/mocks/subscriberNewspapers)
+// The list is served by getSubscriberNewspapers() in services/admin.ts
+// (GET admin/get-subscriber-newspapers/{id}?accessType=&query=&publicationId=&status=&isFree=&isArchived=&startDate=&endDate=&pageNo=&pageSize=).
+// Filtering + pagination happen server-side; the subscriber profile above the list comes from
+// getSubscriberAccessDetails() (GET admin/get-subscriber-access/{id}).
 // Mirrors gnp-api tables: user_subscriptions.newspaper_entitlements, purchase_attempts,
 // GrantNewsPaperAccessDto grants, and free `newspapers` editions.
 

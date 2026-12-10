@@ -436,8 +436,6 @@ const getPaginatedRoles = async () => {
 
  }
 
- 
-
 // Filters
 const showFilters = ref(false)
 

@@ -13,8 +13,8 @@
       
       <!-- Modal header -->
       <div class="text-center mb-6">
-        <h2 class="text-2xl font-bold text-gray-800">Sign In</h2>
-        <p class="text-gray-600 mt-1">Login to Graphic NewsPlus</p>
+        <h2 class="text-2xl font-bold text-gray-800">{{ resetEmailSent ? 'Password Reset' : 'Sign In' }}</h2>
+        <p class="text-gray-600 mt-1">{{ resetEmailSent ? 'Follow instructions in your email' : 'Login to Graphic NewsPlus' }}</p>
       </div>
 
       <!-- Guest Purchase Notice -->
@@ -29,7 +29,7 @@
       </div> -->
       
       <!-- Step 1: Enter Email -->
-      <form v-if="step === 1" @submit.prevent="checkEmailStatus">
+      <form v-if="step === 1 && !resetEmailSent" @submit.prevent="checkEmailStatus">
         <div class="mb-4">
           <label class="block text-sm font-medium text-gray-700 mb-1">Email Address or Phone Number</label>
           <input 
@@ -43,8 +43,8 @@
 
         <button 
           type="submit"
-          class="w-full py-2 px-4 bg-red-600 text-white rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 flex items-center justify-center"
-          :disabled="emailCheckLoading"
+          class="w-full py-2 px-4 bg-red-600 text-white rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 flex items-center justify-center font-medium shadow-2xs"
+          :disabled="emailCheckLoading || resetPasswordLoading"
         >
           <svg v-if="emailCheckLoading" class="animate-spin h-5 w-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -52,12 +52,35 @@
           </svg>
           {{ emailCheckLoading ? 'Checking...' : 'Continue' }}
         </button>
+
+        <!-- Reset Password button below continue button -->
+        <button 
+          type="button"
+          @click="handleRequestPasswordReset"
+          class="w-full mt-3 py-2 px-4 border border-gray-300 text-gray-700 bg-white rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 flex items-center justify-center font-medium shadow-2xs transition-colors"
+          :disabled="emailCheckLoading || resetPasswordLoading"
+        >
+          <svg v-if="resetPasswordLoading" class="animate-spin h-5 w-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          {{ resetPasswordLoading ? 'Sending Reset Email...' : 'Reset Password' }}
+        </button>
       </form>
 
       <!-- Step 2: Email has password → Show password form -->
-      <form v-if="step === 2 && emailHasPassword" @submit.prevent="handleEmailSignIn">
+      <form v-if="step === 2 && emailHasPassword && !resetEmailSent" @submit.prevent="handleEmailSignIn">
         <div class="mb-4">
-          <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-sm font-medium text-gray-700">Password</label>
+            <button 
+              type="button" 
+              @click="handleRequestPasswordReset" 
+              class="text-xs text-red-600 hover:text-red-500 font-medium"
+            >
+              Reset Password?
+            </button>
+          </div>
           <input 
             type="password" 
             v-model="password" 
@@ -73,6 +96,58 @@
           Sign in
         </button>
       </form>
+
+      <!-- Password Reset Email Sent State -->
+      <div v-if="resetEmailSent" class="text-center py-2 animate-fade-in">
+        <div class="mx-auto flex items-center justify-center h-14 w-14 rounded-full bg-emerald-100 text-emerald-600 mb-4 shadow-2xs">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+          </svg>
+        </div>
+
+        <h3 class="text-lg font-bold text-gray-900 mb-1">Check Your Email</h3>
+        
+        <div class="rounded-lg bg-emerald-50 border border-emerald-200 p-3 mb-4 text-emerald-900 text-xs sm:text-sm leading-relaxed text-left">
+          <p class="font-semibold flex items-center gap-1.5 text-emerald-950">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-emerald-600" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+            </svg>
+            Password reset initiation was successful!
+          </p>
+          <p class="mt-1 text-emerald-800">
+            An email has been sent to
+            <span class="font-bold underline">{{ resetTargetIdentifier || usernameOrEmail }}</span>.
+            Please check your mail and continue the process.
+          </p>
+        </div>
+
+        <p class="text-xs text-gray-500 mb-5 leading-relaxed">
+          Open the link in your email to choose a new password. If you don't receive an email within a few minutes, check your spam or junk folder.
+        </p>
+
+        <div class="space-y-2.5">
+          <button 
+            type="button"
+            @click="handleRequestPasswordReset"
+            :disabled="resetPasswordLoading"
+            class="w-full py-2 px-4 border border-gray-300 text-gray-700 bg-white rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 text-sm font-medium transition-colors flex items-center justify-center"
+          >
+            <svg v-if="resetPasswordLoading" class="animate-spin h-4 w-4 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            {{ resetPasswordLoading ? 'Resending email...' : 'Resend Reset Email' }}
+          </button>
+
+          <button 
+            type="button"
+            @click="resetToInitialStep"
+            class="w-full py-2 px-4 bg-red-600 text-white rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 text-sm font-medium transition-colors"
+          >
+            Back to Sign In
+          </button>
+        </div>
+      </div>
 
       <!-- Step 2: Email has NO password → Show set-password prompt -->
       <div v-if="step === 2 && !emailHasPassword" class="mb-4 p-3 bg-yellow-100 text-yellow-800 rounded text-md">
@@ -150,77 +225,89 @@
         </button>
       </form>
       
-      <!-- Divider -->
-      <div class="relative flex items-center mt-6 mb-6">
-        <div class="flex-grow border-t border-gray-300"></div>
-        <span class="flex-shrink mx-4 text-gray-600">Or sign in with</span>
-        <div class="flex-grow border-t border-gray-300"></div>
-      </div>
-      
-      <!-- Social Login Buttons -->
-      <div class="grid grid-cols-2 gap-4">
-
-        <!-- <button 
-          @click="handleGoogleSignIn" 
-          :disabled="googleLoading"
-          class="flex items-center justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm bg-white hover:bg-gray-50 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-
-          <svg v-if="!googleLoading" class="h-5 w-5 mr-2" height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
-            <path id="Icon_awesome-google" d="M24,12.843c0,6.847-4.766,11.719-11.8,11.719a12.085,12.085,0,0,1-12.2-12,12.085,12.085,0,0,1,12.2-12A11.834,11.834,0,0,1,20.375,3.7l-3.32,3.14C12.713,2.721,4.638,5.817,4.638,12.563A7.577,7.577,0,0,0,12.2,20.14c4.83,0,6.639-3.406,6.925-5.173H12.2V10.84H23.808A10.356,10.356,0,0,1,24,12.843Z" data-name="Icon awesome-google" fill="#DB4437" transform="translate(0 -0.563)"></path>
-          </svg>
-          
-          <svg v-if="googleLoading" class="animate-spin h-5 w-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-          </svg>
-          {{ googleLoading ? 'Signing in...' : 'Google' }}
-        </button>
+      <!-- Divider & Social Login (visible when not viewing password reset confirmation) -->
+      <template v-if="!resetEmailSent">
+        <!-- Divider -->
+        <div class="relative flex items-center mt-6 mb-6">
+          <div class="flex-grow border-t border-gray-300"></div>
+          <span class="flex-shrink mx-4 text-gray-600">Or sign in with</span>
+          <div class="flex-grow border-t border-gray-300"></div>
+        </div>
         
-        <button 
-          @click="handleMicrosoftSignIn" 
-          :disabled="msLoading"
-          class="flex items-center justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm bg-white hover:bg-gray-50 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <svg v-if="!msLoading" class="h-5 w-5 mr-2" viewBox="0 0 24 24">
-            <path d="M11.4 24H0V12.6h11.4V24z" fill="#F25022"/>
-            <path d="M24 24H12.6V12.6H24V24z" fill="#00A4EF"/>
-            <path d="M11.4 11.4H0V0h11.4v11.4z" fill="#7FBA00"/>
-            <path d="M24 11.4H12.6V0H24v11.4z" fill="#FFB900"/>
-          </svg>
-          <svg v-if="msLoading" class="animate-spin h-5 w-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-          </svg>
-          {{ msLoading ? 'Signing in...' : 'Microsoft' }}
-        </button> -->
+        <!-- Social Login Buttons -->
+        <div class="grid grid-cols-2 gap-4">
 
-        <button 
-          @click="handlePasskeySignIn" 
-          :disabled="passkeyLoading"
-          class="col-span-2 flex items-center justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm bg-white hover:bg-gray-50 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <svg v-if="!passkeyLoading" class="h-5 w-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364a9 9 0 00-6.708-3.536m7.854 6.07a11.97 11.97 0 00-4.058-5.77C1.583 6.945.5 5.5.5 5.5" />
-          </svg>
-          <svg v-if="passkeyLoading" class="animate-spin h-5 w-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-          </svg>
-          {{ passkeyLoading ? 'Signing in...' : 'Express Login' }}
-        </button>
-      </div>
-      
-      <!-- Error messages -->
-      <div v-if="msError" class="mt-4 p-3 bg-red-100 text-red-700 rounded text-sm">
-        {{ typeof msError === 'string' ? msError : 'Microsoft authentication error. Please try again.' }}
-      </div>
-      
-      <div v-if="googleError" class="mt-4 p-3 bg-red-100 text-red-700 rounded text-sm">
-        {{ typeof googleError === 'string' ? googleError : 'Google authentication error. Please try again.' }}
-      </div>
+          <!-- <button 
+            @click="handleGoogleSignIn" 
+            :disabled="googleLoading"
+            class="flex items-center justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm bg-white hover:bg-gray-50 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+          >
 
-       
+            <svg v-if="!googleLoading" class="h-5 w-5 mr-2" height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
+              <path id="Icon_awesome-google" d="M24,12.843c0,6.847-4.766,11.719-11.8,11.719a12.085,12.085,0,0,1-12.2-12,12.085,12.085,0,0,1,12.2-12A11.834,11.834,0,0,1,20.375,3.7l-3.32,3.14C12.713,2.721,4.638,5.817,4.638,12.563A7.577,7.577,0,0,0,12.2,20.14c4.83,0,6.639-3.406,6.925-5.173H12.2V10.84H23.808A10.356,10.356,0,0,1,24,12.843Z" data-name="Icon awesome-google" fill="#DB4437" transform="translate(0 -0.563)"></path>
+            </svg>
+            
+            <svg v-if="googleLoading" class="animate-spin h-5 w-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            {{ googleLoading ? 'Signing in...' : 'Google' }}
+          </button>
+          
+          <button 
+            @click="handleMicrosoftSignIn" 
+            :disabled="msLoading"
+            class="flex items-center justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm bg-white hover:bg-gray-50 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <svg v-if="!msLoading" class="h-5 w-5 mr-2" viewBox="0 0 24 24">
+              <path d="M11.4 24H0V12.6h11.4V24z" fill="#F25022"/>
+              <path d="M24 24H12.6V12.6H24V24z" fill="#00A4EF"/>
+              <path d="M11.4 11.4H0V0h11.4v11.4z" fill="#7FBA00"/>
+              <path d="M24 11.4H12.6V0H24v11.4z" fill="#FFB900"/>
+            </svg>
+            <svg v-if="msLoading" class="animate-spin h-5 w-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            {{ msLoading ? 'Signing in...' : 'Microsoft' }}
+          </button> -->
+
+          <button 
+            @click="handlePasskeySignIn" 
+            :disabled="passkeyLoading"
+            class="col-span-2 flex items-center justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm bg-white hover:bg-gray-50 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <svg v-if="!passkeyLoading" class="h-5 w-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364a9 9 0 00-6.708-3.536m7.854 6.07a11.97 11.97 0 00-4.058-5.77C1.583 6.945.5 5.5.5 5.5" />
+            </svg>
+            <svg v-if="passkeyLoading" class="animate-spin h-5 w-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            {{ passkeyLoading ? 'Signing in...' : 'Express Login' }}
+          </button>
+        </div>
+        
+        <!-- Error messages -->
+        <div v-if="msError" class="mt-4 p-3 bg-red-100 text-red-700 rounded text-sm">
+          {{ typeof msError === 'string' ? msError : 'Microsoft authentication error. Please try again.' }}
+        </div>
+        
+        <div v-if="googleError" class="mt-4 p-3 bg-red-100 text-red-700 rounded text-sm">
+          {{ typeof googleError === 'string' ? googleError : 'Google authentication error. Please try again.' }}
+        </div>
+      </template>
+
+      <!-- Forced personal-email step: shown after a successful password
+           sign-in when check-account-status reported hasProvisionalEmail.
+           Rendered above this modal (z-[60] backdrop) and only dismissible
+           via its own Cancel button. -->
+      <SetPersonalEmailModal
+        :show="showSetPersonalEmailModal"
+        :provisional-email="provisionalEmail"
+        @cancel="handlePersonalEmailCancel"
+        @saved="handlePersonalEmailSaved"
+      />
     </div>
   </div>
 </template>
@@ -234,7 +321,7 @@ import { useBiometrics } from '~/composables/useBiometrics';
 import { useBasicAuthStore } from '~/stores/basic-user-auth';
 import * as msal from '@azure/msal-browser';
 import { useRuntimeConfig } from '#imports';
-import { verifyPasskeyLogin } from '~/services/auth';
+import { verifyPasskeyLogin, sendPasswordResetInstructions, sendPasswordResetEmail } from '~/services/auth';
 
 
 const emit = defineEmits(['close', 'set-password']);
@@ -250,6 +337,12 @@ const { $toast } = useNuxtApp();
 const step = ref(1);
 const emailCheckLoading = ref(false);
 const emailHasPassword = ref(false);
+// From `auth/check-account-status` (`result.hasProvisionalEmail`): when true
+// the account is still on a provisional email and the reader must set a
+// personal email after entering their password, before this modal closes.
+const hasProvisionalEmail = ref(false);
+const provisionalEmail = ref('');
+const showSetPersonalEmailModal = ref(false);
 const usernameOrEmail = ref('');
 const otpRequestId = ref('');
 const userId = ref('');
@@ -264,6 +357,11 @@ const verifyOtpLoading = ref(false);
 const passwordResetLoading = ref(false);
 const isSigningIn = ref(false);
 const passkeyLoading = ref(false);
+
+// Reset password email state
+const resetPasswordLoading = ref(false);
+const resetEmailSent = ref(false);
+const resetTargetIdentifier = ref('');
 
 // Track Microsoft auth state
 const msAuth = useMsalAuth();
@@ -287,21 +385,25 @@ const getRedirectUrl = () => {
   return baseRedirectUrl;
 };
 
+const resolveIdentifierType = (input: string): 'email' | 'phone' | 'username' => {
+  const value = input.trim();
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const phoneRegex = /^\+?[0-9]{7,15}$/;
+
+  if (emailRegex.test(value)) {
+    return 'email';
+  }
+  if (phoneRegex.test(value.replace(/[\s()-]/g, ''))) {
+    return 'phone';
+  }
+  return 'username';
+};
+
 const checkEmailStatus = async () => {
   emailCheckLoading.value = true;
   try {
-    // Determine identifierType by checking if value is an email, phone number, or username
     const value = usernameOrEmail.value.trim();
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const phoneRegex = /^\+?[0-9]{7,15}$/;
-
-    let identifierType = "username";
-
-    if (emailRegex.test(value)) {
-      identifierType = "email";
-    } else if (phoneRegex.test(value.replace(/[\s()-]/g, ''))) {
-      identifierType = "phone";
-    }
+    const identifierType = resolveIdentifierType(value);
 
     let response = await checkAccountStatus({
       identifier: value,
@@ -309,6 +411,8 @@ const checkEmailStatus = async () => {
     });
 
     emailHasPassword.value = response.hasPassword;
+    hasProvisionalEmail.value = response.hasProvisionalEmail === true;
+    provisionalEmail.value = response.email || (resolveIdentifierType(value) === 'email' ? value : '');
     step.value = 2;
   } catch (err) {
     console.error('Email check error:', err);
@@ -378,6 +482,47 @@ const submitNewPassword = async () => {
   }
 };
 
+const handleRequestPasswordReset = async () => {
+  const value = usernameOrEmail.value.trim();
+  if (!value) {
+    $toast.error('Please enter your email address or phone number to reset your password.');
+    return;
+  }
+
+  const identifierType = resolveIdentifierType(value);
+
+  resetPasswordLoading.value = true;
+  try {
+    const response = await sendPasswordResetInstructions({
+      identifier: value,
+      identifierType,
+    });
+
+    if (response && (response as any).success !== false) {
+      resetTargetIdentifier.value = value;
+      resetEmailSent.value = true;
+      $toast.success('Password reset email sent successfully!');
+    } else {
+      $toast.error((response as any)?.message || 'Failed to initiate password reset.');
+    }
+  } catch (error: any) {
+    console.error('Password reset error:', error);
+    const errorMsg = error?.data?.message || error?.message;
+    if (errorMsg) {
+      $toast.error(errorMsg);
+    } else {
+      $toast.error('Unable to send password reset email. Please try again.');
+    }
+  } finally {
+    resetPasswordLoading.value = false;
+  }
+};
+
+const resetToInitialStep = () => {
+  resetEmailSent.value = false;
+  step.value = 1;
+};
+
 const handleEmailSignIn = async () => {
 
   isSigningIn.value = true;
@@ -398,7 +543,20 @@ const handleEmailSignIn = async () => {
       
       gnpUserIdentityCookie.value = response.result.token;
       authStore.setAccessToken(response.result.token);
-      emit('close');
+      // Sync the shared identity state so the immediate
+      // `users/update-profile` call in the personal-email step is
+      // authenticated with the just-issued token.
+      const gnpUserAuthState = useState<string | null>('gnpUserAuth');
+      gnpUserAuthState.value = response.result.token;
+
+      if (hasProvisionalEmail.value) {
+        // Forced step: keep this modal open and present the personal-email
+        // backdrop modal. It is only dismissed via its Cancel button, or
+        // by successfully saving the personal email (see handlers below).
+        showSetPersonalEmailModal.value = true;
+      } else {
+        emit('close');
+      }
     } else {
       if (response && response.message) {
         $toast.error(response.message);
@@ -419,6 +577,21 @@ const handleEmailSignIn = async () => {
   }
 
   
+};
+
+const handlePersonalEmailCancel = () => {
+  // Cancel aborts this sign-in attempt rather than allowing the reader to
+  // continue into the authenticated app with a provisional email.
+  authStore.clearUser();
+  showSetPersonalEmailModal.value = false;
+  hasProvisionalEmail.value = false;
+  emit('close');
+};
+
+const handlePersonalEmailSaved = () => {
+  showSetPersonalEmailModal.value = false;
+  $toast.success('Your personal email has been saved.');
+  emit('close');
 };
 
 const handleGoogleSignIn = async () => {
