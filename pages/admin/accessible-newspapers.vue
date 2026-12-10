@@ -281,17 +281,6 @@
         </select>
       </div>
 
-      <!-- Archive State -->
-      <div class="flex flex-col">
-        <label class="block text-sm font-medium text-gray-700 mb-1">Archive State</label>
-        <select
-          v-model="filters.isArchived"
-          class="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6"
-        >
-          <option value="">All Editions</option>
-          <option v-for="opt in editionStatusOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-        </select>
-      </div>
 
       <!-- Filter Actions -->
       <div class="flex items-end gap-2 sm:col-span-2">
@@ -331,7 +320,6 @@
             <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Access Type</th>
             <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Granted Via</th>
             <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Access Window</th>
-            <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Status</th>
             <th scope="col" class="relative py-3.5 pl-3 pr-4 sm:pr-6">
               <span class="sr-only">Actions</span>
             </th>
@@ -424,18 +412,7 @@
 
             <!-- Access Window -->
             <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-500">
-              <p>{{ shortDateFormat(row.grantedAt) }} →</p>
-              <p>{{ row.expiresAt ? shortDateFormat(row.expiresAt) : 'No expiry' }}</p>
-            </td>
-
-            <!-- Status -->
-            <td class="whitespace-nowrap px-3 py-4 text-sm">
-              <span
-                class="inline-flex items-center rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset"
-                :class="accessStatusBadgeClass(row.accessStatus)"
-              >
-                {{ accessStatusLabel(row.accessStatus) }}
-              </span>
+              <p>{{ shortDateFormat(row.grantedAt) }} → {{ row.expiresAt ? shortDateFormat(row.expiresAt) : 'No expiry' }}</p>
             </td>
 
             <!-- Actions -->
