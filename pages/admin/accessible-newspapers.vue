@@ -98,10 +98,10 @@
                 >
                   <template #option="{ option }">
                     <div class="flex min-w-0 flex-col py-0.5 text-left">
-                      <span class="truncate text-sm font-semibold text-gray-900">
+                      <span class="subscriber-option-name truncate text-sm font-semibold text-gray-900">
                         {{ option.firstName }} {{ option.lastName }}
                       </span>
-                      <span class="truncate text-xs text-gray-500">{{ option.email }}</span>
+                      <span class="subscriber-option-email truncate text-xs text-gray-500">{{ option.email }}</span>
                     </div>
                   </template>
                   <template #singleLabel="{ option }">
@@ -928,6 +928,15 @@ const publicationInitials = (name: string) =>
 }
 .subscriber-multiselect :deep(.multiselect__option--selected.multiselect__option--highlight) {
   @apply bg-primary-600 text-white;
+}
+/* The highlight/hover colour is red, so row text must flip to white with a
+   light email line; otherwise the dark slate text disappears on red. */
+.subscriber-multiselect :deep(.multiselect__option--highlight .subscriber-option-name),
+.subscriber-multiselect :deep(.multiselect__option--highlight .subscriber-option-email) {
+  @apply text-white;
+}
+.subscriber-multiselect :deep(.multiselect__option--highlight .subscriber-option-email) {
+  @apply text-white/80;
 }
 .subscriber-multiselect :deep(.multiselect__spinner) {
   @apply right-8 top-2.5 h-4 w-4 bg-transparent;
