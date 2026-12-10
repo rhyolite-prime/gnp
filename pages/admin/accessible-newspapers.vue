@@ -68,19 +68,55 @@
               View {{ accessProfile.partnerName }} seats →
             </NuxtLink>
 
-            <!-- Subscriber switcher -->
-            <div class="flex items-center gap-2">
-              <label for="subscriber-switcher" class="text-xs font-medium text-white/60">Subscriber</label>
-              <select
-                id="subscriber-switcher"
-                :value="selectedSubscriberId"
-                class="rounded-lg border-0 bg-white/10 py-2 pl-3 pr-9 text-sm text-white ring-1 ring-inset ring-white/25 focus:ring-2 focus:ring-white/50 cursor-pointer [&>option]:text-gray-900 [&>option]:bg-white"
-                @change="onSubscriberChange(($event.target as HTMLSelectElement).value)"
-              >
-                <option v-for="sub in subscriberOptions" :key="sub.id" :value="sub.id">
-                  {{ sub.firstName }} {{ sub.lastName }}
-                </option>
-              </select>
+            <!-- Subscriber switcher (searchable) -->
+            <div class="flex w-full items-center gap-2 sm:w-auto">
+              <label for="subscriber-switcher" class="shrink-0 text-xs font-medium text-white/60">Subscriber</label>
+              <div class="w-full min-w-0 sm:w-72">
+                <VueMultiselect
+                  id="subscriber-switcher"
+                  :model-value="selectedSubscriber"
+                  :options="subscriberOptions"
+                  :multiple="false"
+                  :searchable="true"
+                  :internal-search="true"
+                  :close-on-select="true"
+                  :clear-on-select="false"
+                  :allow-empty="false"
+                  :show-labels="false"
+                  :loading="isLoadingSubscribers"
+                  :disabled="isLoadingSubscribers"
+                  :max-height="320"
+                  :custom-label="subscriberOptionLabel"
+                  track-by="id"
+                  placeholder="Search subscribers…"
+                  select-label="Select"
+                  deselect-label=""
+                  noOptions="All subscribers loaded"
+                  noResult="No subscriber matches that search"
+                  class="subscriber-multiselect"
+                  @select="onSubscriberSelect"
+                >
+                  <template #option="{ option }">
+                    <div class="flex min-w-0 flex-col py-0.5 text-left">
+                      <span class="truncate text-sm font-semibold text-gray-900">
+                        {{ option.firstName }} {{ option.lastName }}
+                      </span>
+                      <span class="truncate text-xs text-gray-500">{{ option.email }}</span>
+                    </div>
+                  </template>
+                  <template #singleLabel="{ option }">
+                    <span class="block truncate text-sm text-white">
+                      {{ option.firstName }} {{ option.lastName }}
+                    </span>
+                  </template>
+                  <template #noResult>
+                    <span class="block px-3 py-2 text-sm text-gray-500">No subscriber matches that search.</span>
+                  </template>
+                  <template #noOptions>
+                    <span class="block px-3 py-2 text-sm text-gray-500">All subscribers are already loaded.</span>
+                  </template>
+                </VueMultiselect>
+              </div>
             </div>
           </div>
         </div>
@@ -444,6 +480,8 @@
 
 <script setup lang="ts">
 import { MagnifyingGlassIcon, FunnelIcon } from '@heroicons/vue/24/outline'
+import VueMultiselect from 'vue-multiselect'
+import 'vue-multiselect/dist/vue-multiselect.css'
 import { debounce } from 'lodash-es'
 import { getSubscriberAccessDetails, getSubscribers } from '~/services/admin'
 import { isEntitledEdition } from '~/models'
@@ -476,7 +514,18 @@ const accessProfile = ref<SubscriberAccessDetails | null>(null)
 
 // Directory powering the subscriber switcher (real API).
 const subscriberList = ref<Subscriber[]>([])
+const isLoadingSubscribers = ref(false)
 const subscriberOptions = computed(() => subscriberList.value)
+const selectedSubscriber = computed<Subscriber | null>(
+  () => subscriberList.value.find((sub: Subscriber) => sub.id === selectedSubscriberId.value) ?? null
+)
+// Also drives the picker's search matching, so include the email there too.
+const subscriberOptionLabel = (sub: Subscriber) => `${sub.firstName} ${sub.lastName} ${sub.email}`
+
+const onSubscriberSelect = async (subscriber: Subscriber | null) => {
+  if (!subscriber) return
+  await onSubscriberChange(subscriber.id)
+}
 
 const onSubscriberChange = async (subscriberId: string) => {
   selectedSubscriberId.value = subscriberId
@@ -695,6 +744,9 @@ const loadSubscriberAccess = async (subscriberId: string) => {
     const details = await getSubscriberAccessDetails(subscriberId)
     accessProfile.value = details
     allRows.value = buildRows(details)
+    // A deep-linked subscriber may sit beyond the directory page we loaded, so
+    // make sure the picker can resolve a label for it.
+    if (details) ensureSubscriberInDirectory(details)
     const maxPage = Math.max(1, Math.ceil(allRows.value.length / filters.pageSize))
     if (filters.pageNo > maxPage) filters.pageNo = maxPage
   } catch (error) {
@@ -708,6 +760,7 @@ const loadSubscriberAccess = async (subscriberId: string) => {
 }
 
 const loadSubscriberDirectory = async () => {
+  isLoadingSubscribers.value = true
   try {
     const result = await getSubscribers({ pageNo: 1, pageSize: 500 })
     subscriberList.value = result.data ?? []
@@ -715,7 +768,31 @@ const loadSubscriberDirectory = async () => {
     console.error('Error loading subscriber directory', error)
     $toast.error('Unable to load the subscriber directory.')
     subscriberList.value = []
+  } finally {
+    isLoadingSubscribers.value = false
   }
+}
+
+// A deep-linked subscriber may live beyond the first page of the directory, so
+// seed the picker with the details we already fetched (no extra request).
+const ensureSubscriberInDirectory = (details: SubscriberAccessDetails | null) => {
+  if (!details) return
+  if (subscriberList.value.some((sub: Subscriber) => sub.id === details.id)) return
+
+  subscriberList.value = [
+    {
+      id: details.id,
+      firstName: details.firstName,
+      lastName: details.lastName,
+      email: details.email,
+      phoneNumber: details.phoneNumber,
+      createdAt: details.createdAt,
+      partnerId: details.partnerId,
+      subscriptionPlanDescription: details.subscription?.subscriptionPlanDescription ?? '',
+      isActve: details.isActive,
+    },
+    ...subscriberList.value,
+  ]
 }
 
 // ─── Init (restore subscriberId/filters from query string, else first subscriber) ───
@@ -803,3 +880,56 @@ const publicationInitials = (name: string) =>
     .slice(0, 3)
     .toUpperCase()
 </script>
+
+<style scoped>
+/* Subscriber picker styled to sit inside the dark identity band. */
+.subscriber-multiselect :deep(.multiselect__tags) {
+  @apply min-h-[38px] cursor-pointer rounded-lg border-0 bg-white/10 py-1.5 pl-3 pr-8 text-sm text-white ring-1 ring-inset ring-white/25 transition;
+}
+.subscriber-multiselect :deep(.multiselect__tags:hover) {
+  @apply bg-white/15;
+}
+.subscriber-multiselect :deep(.multiselect--active .multiselect__tags) {
+  @apply ring-2 ring-white/50;
+}
+.subscriber-multiselect :deep(.multiselect__placeholder) {
+  @apply mb-0 pl-0 pt-0 text-white/50;
+}
+.subscriber-multiselect :deep(.multiselect__single) {
+  @apply mb-0 truncate bg-transparent pl-0 pt-0 text-white;
+}
+.subscriber-multiselect :deep(.multiselect__input) {
+  @apply mb-0 bg-transparent pl-0 pt-0 text-white placeholder:text-white/50;
+}
+.subscriber-multiselect :deep(.multiselect__input::placeholder) {
+  @apply text-white/50;
+}
+.subscriber-multiselect :deep(.multiselect__select) {
+  @apply h-[38px] pt-1;
+}
+.subscriber-multiselect :deep(.multiselect__select::before) {
+  @apply border-t-white/70;
+}
+.subscriber-multiselect :deep(.multiselect__content-wrapper) {
+  @apply z-30 mt-1 overflow-hidden rounded-lg border-0 shadow-xl ring-1 ring-gray-900/10;
+}
+.subscriber-multiselect :deep(.multiselect__content) {
+  @apply bg-white;
+}
+.subscriber-multiselect :deep(.multiselect__option) {
+  @apply px-3 py-2;
+}
+.subscriber-multiselect :deep(.multiselect__option--highlight),
+.subscriber-multiselect :deep(.multiselect__option--highlight::after) {
+  @apply bg-primary-600 text-white;
+}
+.subscriber-multiselect :deep(.multiselect__option--selected) {
+  @apply bg-primary-50 font-semibold text-primary-900;
+}
+.subscriber-multiselect :deep(.multiselect__option--selected.multiselect__option--highlight) {
+  @apply bg-primary-600 text-white;
+}
+.subscriber-multiselect :deep(.multiselect__spinner) {
+  @apply right-8 top-2.5 h-4 w-4 bg-transparent;
+}
+</style>
