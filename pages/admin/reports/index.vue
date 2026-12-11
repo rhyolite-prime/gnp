@@ -238,7 +238,7 @@
                   <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
                     Report Generated
                   </span>
-                  <span class="text-sm text-gray-500">Previewing Invoice #{{ invoiceData.invoiceNo }}</span>
+                  <span class="text-sm text-gray-500">{{ activeReportTitle }} · Invoice #{{ invoiceData.invoiceNo }}</span>
                 </div>
 
                 <div class="flex space-x-3">
@@ -289,7 +289,7 @@
                   <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
                     Report Generated
                   </span>
-                  <span class="text-sm text-gray-500">{{ selectedReport.name }}</span>
+                  <span class="text-sm text-gray-500">{{ activeReportTitle }}</span>
                 </div>
                 <div class="flex space-x-3">
                   <button @click="handlePrint" class="inline-flex items-center px-3 py-1.5 border border-gray-300 text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 transition-colors">
@@ -300,6 +300,8 @@
               </div>
 
               <div class="p-6 flex-1 overflow-auto space-y-8">
+                <h2 class="hidden text-xl font-semibold text-gray-900 print:block">{{ activeReportTitle }}</h2>
+
                 <!-- Partner Enrollment Quotas (preserved when present, e.g. Newspaper Engagement) -->
                 <div v-if="activeReportData.partners?.length">
                   <h3 class="text-lg font-semibold text-gray-900 mb-4">Partner Enrollment Quotas</h3>
@@ -522,6 +524,7 @@ const generatedInvoiceId = ref('');
 const invoiceData = ref<PartnerInvoiceReport | null>(null);
 const includeCharts = ref(true);
 const reportGenerated = ref(false);
+const activeReportTitle = ref('');
 const isGeneratingReport = ref(false);
 const isLoadingReportTable = ref(false);
 const addReportBreakdown = ref(true);
@@ -568,6 +571,7 @@ const selectGroup = (group: ReportGroup) => {
 watch(selectedReport, (report) => {
   invoiceGenerated.value = false;
   reportGenerated.value = false;
+  activeReportTitle.value = '';
   activeReportData.value = null;
   activeAccountStatusRequest.value = null;
   accountStatusPageNo.value = 1;
@@ -594,6 +598,7 @@ const resetParams = () => {
   activeAccountStatusRequest.value = null;
   invoiceGenerated.value = false;
   reportGenerated.value = false;
+  activeReportTitle.value = '';
   activeReportData.value = null;
 };
 
@@ -609,6 +614,68 @@ const isValidInvoice = computed(() => {
 const selectedPartnerDetails = computed(() => {
   return partnerList.value.find((p) => p.id === params.partnerId);
 });
+
+const formatReportDate = (value: string) => {
+  const [year, month, day] = value.split('-').map(Number);
+  if (!year || !month || !day) return value;
+  return new Date(year, month - 1, day).toLocaleDateString('en-GH', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+};
+
+const buildReportTitle = (report: ReportParameter, p: typeof params) => {
+  const filters: string[] = [];
+  const hasParameter = (key: string) => report.parameters.includes(key);
+
+  if (hasParameter('dateRange') && (p.startDate || p.endDate)) {
+    const start = p.startDate ? formatReportDate(p.startDate) : '—';
+    const end = p.endDate ? formatReportDate(p.endDate) : '—';
+    filters.push(`Date range: ${start} – ${end}`);
+  }
+
+  if (hasParameter('partner')) {
+    const partner = p.partnerId === 'all'
+      ? null
+      : partnerList.value.find((item) => item.id === p.partnerId);
+    filters.push(`Partner: ${partner?.name || (p.partnerId === 'all' ? 'All Partners' : p.partnerId)}`);
+  }
+
+  if (hasParameter('plan')) {
+    const usesLivePlanListing = ['subscriber_account_status', 'plan_distribution', 'subscriber_retention_cohorts'].includes(report.id);
+    const planName = usesLivePlanListing
+      ? (p.planId === 'all' ? 'All Plans' : subscriptionPlans.value.find((item) => item.id === p.planId)?.name || p.planId)
+      : (p.plan === 'all' ? 'All Plans' : ({ standard: 'Standard', premium: 'Premium', corporate: 'Corporate' } as Record<string, string>)[p.plan] || p.plan);
+    filters.push(`Plan: ${planName}`);
+  }
+
+  if (hasParameter('status')) {
+    const statusLabels: Record<string, string> = {
+      all: 'All Statuses',
+      active: 'Active / Completed',
+      inactive: 'Inactive / Failed',
+      pending: 'Pending',
+    };
+    filters.push(`Status: ${statusLabels[p.status] || p.status}`);
+  }
+
+  if (hasParameter('channel')) {
+    const channelLabels: Record<string, string> = {
+      all: 'All Channels',
+      email: 'Email',
+      sms: 'SMS',
+      push: 'Push Notification',
+    };
+    filters.push(`Channel: ${channelLabels[p.channel] || p.channel}`);
+  }
+
+  if (report.id === 'subscriber_account_status') {
+    filters.push(`Breakdown: ${addReportBreakdown.value ? 'Included' : 'Not included'}`);
+  }
+
+  return filters.length ? `${report.name} — ${filters.join(' · ')}` : report.name;
+};
 
 const buildSubscriberAccountStatusRequest = (
   p: typeof params,
@@ -696,11 +763,13 @@ const generateReport = async () => {
     return;
   }
 
+  const requestedReportTitle = buildReportTitle(selectedReport.value, params);
   isGeneratingReport.value = true;
   try {
     const data = subscriberAccountStatusRequest
       ? await generateSubscriberAccountStatusReport(subscriberAccountStatusRequest)
       : await handler(params);
+    activeReportTitle.value = requestedReportTitle;
     if (subscriberAccountStatusRequest) {
       activeAccountStatusRequest.value = subscriberAccountStatusRequest;
     }
@@ -845,7 +914,7 @@ const handlePrint = () => {
     printWithTitle(invoiceData.value.invoiceNo);
     return;
   }
-  window.print();
+  printWithTitle(activeReportTitle.value || selectedReport.value?.name || DEFAULT_DOC_TITLE);
 };
 
 const handleSavePDF = () => {
