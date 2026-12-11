@@ -14,8 +14,6 @@ export interface ReportFilterDto {
   channel?: string;
   /** Include chart blocks in the rendered report (client-side presentation toggle). */
   includeCharts?: boolean;
-  /** Lookback window (days) for "renewed within the last X days" reports: 7 | 30 | 60 | 90. */
-  renewalWindowDays?: number;
   pageNo?: number;
   pageSize?: number;
 }
@@ -66,7 +64,6 @@ export const generateSubscriberAccountStatusReport = async (dto: ReportFilterDto
         startDate: dto.startDate,
         endDate: dto.endDate,
         planId: dto.planId ?? null,
-        renewalWindowDays: dto.renewalWindowDays,
         pageNo: dto.pageNo,
         pageSize: dto.pageSize,
       },
