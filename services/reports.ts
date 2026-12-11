@@ -5,7 +5,7 @@ import { getMockReportData, MOCK_PARTNERS_LIST } from '~/mocks/reports/index.js'
 export interface ReportFilterDto {
   startDate?: string;
   endDate?: string;
-  partnerId?: string;
+  partnerId?: string | null;
   publicationId?: string;
   status?: string;
   plan?: string;
@@ -61,6 +61,7 @@ export const generateSubscriberAccountStatusReport = async (dto: ReportFilterDto
     {
       method: 'post',
       body: {
+        partnerId: dto.partnerId ?? null,
         startDate: dto.startDate,
         endDate: dto.endDate,
         planId: dto.planId ?? null,

@@ -36,7 +36,7 @@ export const MOCK_REPORT_GROUPS = [
     description: 'Analyze user demographics, account statuses, and plan distributions.',
     reports: [
       { id: 'subscriber_demographics', name: 'Subscriber Demographics & Status', description: 'Summary of all registered users and their account states.', parameters: ['status', 'dateRange'] },
-      { id: 'subscriber_account_status', name: 'Subscriber Account Status', description: 'Active and expired subscription accounts, with renewal activity for a selected date range and plan.', parameters: ['dateRange', 'plan'] },
+      { id: 'subscriber_account_status', name: 'Subscriber Account Status', description: 'Active and expired subscription accounts, with renewal activity for a selected date range, plan, and partner.', parameters: ['partner', 'dateRange', 'plan'] },
       { id: 'plan_distribution', name: 'Subscription Plan Distribution', description: 'Compare subscriber counts and monthly revenue by subscription plan over a selected date range.', parameters: ['dateRange', 'plan'] },
       { id: 'subscriber_retention_cohorts', name: 'Subscriber Retention Cohorts', description: 'Month-over-month retention cohorts and lifetime value.', parameters: ['dateRange', 'plan'] },
     ],

@@ -77,7 +77,8 @@
               <div v-if="selectedReport.parameters.includes('partner')">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Select Partner</label>
                 <select v-model="params.partnerId" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm p-2 border bg-white">
-                  <option value="" disabled>Choose a partner...</option>
+                  <option v-if="selectedReport.id === 'subscriber_account_status'" value="all">All Partners</option>
+                  <option v-else value="" disabled>Choose a partner...</option>
                   <option v-for="partner in partnerList" :key="partner.id" :value="partner.id">
                     {{ partner.name }}
                   </option>
@@ -537,14 +538,17 @@ const selectGroup = (group: ReportGroup) => {
   resetParams();
 };
 
-watch(selectedReport, () => {
+watch(selectedReport, (report) => {
   invoiceGenerated.value = false;
   reportGenerated.value = false;
   activeReportData.value = null;
   accountStatusPageNo.value = 1;
+  if (report?.id === 'subscriber_account_status') {
+    params.partnerId = 'all';
+  }
 });
 
-watch(() => [params.startDate, params.endDate, params.planId], () => {
+watch(() => [params.startDate, params.endDate, params.planId, params.partnerId], () => {
   accountStatusPageNo.value = 1;
 });
 
@@ -588,6 +592,7 @@ const reportHandlers: Record<string, (p: typeof params) => Promise<any>> = {
   // 2. User & Subscriber
   subscriber_demographics: (p) => generateSubscriberDemographicsReport({ status: p.status !== 'all' ? p.status : undefined, startDate: p.startDate, endDate: p.endDate }),
   subscriber_account_status: (p) => generateSubscriberAccountStatusReport({
+    partnerId: p.partnerId !== 'all' ? p.partnerId : null,
     startDate: p.startDate,
     endDate: p.endDate,
     planId: p.planId !== 'all' ? p.planId : null,
