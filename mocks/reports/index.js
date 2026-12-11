@@ -36,7 +36,7 @@ export const MOCK_REPORT_GROUPS = [
     description: 'Analyze user demographics, account statuses, and plan distributions.',
     reports: [
       { id: 'subscriber_demographics', name: 'Subscriber Demographics & Status', description: 'Summary of all registered users and their account states.', parameters: ['status', 'dateRange'] },
-      { id: 'subscriber_account_status', name: 'Subscriber Account Status', description: 'Active and expired subscription accounts, with renewal activity for a selected date range and plan.', parameters: ['dateRange', 'plan', 'renewalWindow'] },
+      { id: 'subscriber_account_status', name: 'Subscriber Account Status', description: 'Active and expired subscription accounts, with renewal activity for a selected date range and plan.', parameters: ['dateRange', 'plan'] },
       { id: 'plan_distribution', name: 'Subscription Plan Distribution', description: 'Compare subscriber counts and monthly revenue by subscription plan over a selected date range.', parameters: ['dateRange', 'plan'] },
       { id: 'subscriber_retention_cohorts', name: 'Subscriber Retention Cohorts', description: 'Month-over-month retention cohorts and lifetime value.', parameters: ['dateRange', 'plan'] },
     ],
@@ -120,21 +120,6 @@ export function getMockReportData(reportIdOrSlug, params = {}) {
   if (resolvedId === 'partner_invoices') {
     const partnerId = params.partnerId || 'p-mtn-001';
     return clone.invoicesByPartner[partnerId] || clone.invoicesByPartner['p-mtn-001'];
-  }
-
-  // Special handling for Subscriber Account Status report:
-  // the `renewalWindowDays` parameter (7 | 30 | 60 | 90) drives the
-  // "subscriptions renewed within the last X days" figure + its summary label.
-  if (resolvedId === 'subscriber_account_status') {
-    const requested = Number(params.renewalWindowDays);
-    const window = [7, 30, 60, 90].includes(requested) ? requested : 30;
-    const renewedCount = (clone.renewalsByWindow && clone.renewalsByWindow[window]) || 0;
-    const summaryEntry = (clone.summary || []).find((s) => s.key === 'renewedWithinWindow');
-    if (summaryEntry) {
-      summaryEntry.label = `Renewed (Last ${window} Days)`;
-      summaryEntry.value = renewedCount;
-    }
-    delete clone.renewalsByWindow;
   }
 
   // Apply clean row filtering on ordinary JS arrays when filter parameters are passed

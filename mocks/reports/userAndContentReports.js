@@ -349,7 +349,6 @@ export const USER_AND_CONTENT_REPORTS_MOCK = {
 
   // 2.4 Subscriber Account Status -> POST /api/v1/reports/subscriber-account-status
   // Source tables: users, user_subscriptions, subscription_lifecycle_events, payments
-  // `renewalsByWindow` powers the "renewed within the last X days" parameter (7/30/60/90).
   subscriber_account_status: {
     endpoint: '/api/v1/reports/subscriber-account-status',
     summary: [
@@ -358,12 +357,6 @@ export const USER_AND_CONTENT_REPORTS_MOCK = {
       { key: 'renewedWithinWindow', label: 'Renewed (Last 30 Days)', value: 512, format: 'number', changePct: 6.8 },
       { key: 'renewalRatePct', label: 'Renewal Rate', value: 82.6, format: 'percent', changePct: 2.4 },
     ],
-    renewalsByWindow: {
-      7: 128,
-      30: 512,
-      60: 968,
-      90: 1420,
-    },
     charts: [
       {
         id: 'account_status_split',
