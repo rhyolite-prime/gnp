@@ -483,8 +483,7 @@ const params = reactive({
   plan: 'all',
   planId: 'all',
   channel: 'all',
-  partnerId: 'p-mtn-001',
-  renewalWindow: '30',
+  partnerId: '',
 });
 
 const selectedGroup = ref<ReportGroup | null>(null);
