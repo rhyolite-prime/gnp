@@ -117,8 +117,8 @@
                 </select>
               </div>
 
-              <!-- The account-status report uses live plan IDs from the admin listings API. -->
-              <div v-if="selectedReport.id === 'subscriber_account_status'">
+              <!-- Subscriber, plan-distribution, and retention reports use live plan IDs from the listings API. -->
+              <div v-if="['subscriber_account_status', 'plan_distribution', 'subscriber_retention_cohorts'].includes(selectedReport.id)">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Subscription Plan</label>
                 <select v-model="params.planId" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm p-2 border bg-white" :disabled="isLoadingPlans">
                   <option value="all">All Plans</option>
@@ -602,8 +602,12 @@ const reportHandlers: Record<string, (p: typeof params) => Promise<any>> = {
     pageNo: accountStatusPageNo.value,
     pageSize: accountStatusPageSize.value,
   }),
-  plan_distribution: (p) => generatePlanDistributionReport({ plan: p.plan !== 'all' ? p.plan : undefined }),
-  subscriber_retention_cohorts: (p) => generateSubscriberRetentionReport({ startDate: p.startDate, endDate: p.endDate, plan: p.plan !== 'all' ? p.plan : undefined }),
+  plan_distribution: (p) => generatePlanDistributionReport({
+    startDate: p.startDate,
+    endDate: p.endDate,
+    planId: p.planId !== 'all' ? p.planId : null,
+  }),
+  subscriber_retention_cohorts: (p) => generateSubscriberRetentionReport({ startDate: p.startDate, endDate: p.endDate, planId: p.planId !== 'all' ? p.planId : null }),
 
   // 3. Content & Newspaper
   newspaper_engagement: (p) => generateNewspaperEngagementReport({ startDate: p.startDate, endDate: p.endDate }),
@@ -642,7 +646,7 @@ const generateReport = async () => {
 
   const reportId = selectedReport.value.id;
   if (
-    reportId === 'subscriber_account_status' &&
+    ['subscriber_account_status', 'plan_distribution'].includes(reportId) &&
     (!params.startDate || !params.endDate || params.startDate > params.endDate)
   ) {
     $toast?.error?.('Choose a valid start and end date for the report.');
