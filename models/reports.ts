@@ -18,9 +18,10 @@ export interface ReportRequestDto {
   reportId?: string;
   startDate?: string;
   endDate?: string;
-  partnerId?: string;
+  partnerId?: string | null;
   publicationId?: string;
   plan?: string;
+  planId?: string | null;
   status?: string;
   channel?: string;
   affiliateId?: string;
@@ -28,6 +29,7 @@ export interface ReportRequestDto {
   granularity?: ReportGranularity;
   pageNo?: number;
   pageSize?: number;
+  addReportBreakdown?: boolean;
 }
 
 export interface ReportDefinition {
@@ -133,8 +135,8 @@ export interface SubscriberAccountStatusReport {
     changePct?: number;
   }>;
   charts: Array<Record<string, any>>;
-  columns: ReportTableColumn[];
-  rows: Array<{
+  columns?: ReportTableColumn[];
+  rows?: Array<{
     account: string;
     email: string;
     plan: string;
@@ -145,8 +147,10 @@ export interface SubscriberAccountStatusReport {
     lastRenewalOn: string | null;
     daysSinceRenewal: number | null;
   }>;
-  pagination: ReportPagination;
+  pagination?: ReportPagination;
 }
+
+export type SubscriberAccountStatusTablePage = Pick<SubscriberAccountStatusReport, 'columns' | 'rows' | 'pagination'>;
 
 export interface ReportExistingTableRef {
   table: string;

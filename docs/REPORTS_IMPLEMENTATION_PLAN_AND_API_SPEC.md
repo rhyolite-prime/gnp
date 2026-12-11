@@ -71,10 +71,12 @@ struct ReportFilterDto {
     std::optional<std::string> publicationId;     // UUID of Graphic publication
     std::optional<std::string> affiliateId;       // UUID of affiliate account
     std::optional<std::string> status;            // Normalized: omits "all" -> std::nullopt
-    std::optional<std::string> plan;              // "standard" | "premium" | "corporate" (omits "all")
+    std::optional<std::string> plan;              // Legacy plan code filter
+    std::optional<std::string> planId;            // UUID from subscription_plans
     std::optional<std::string> channel;           // "email" | "sms" | "push" (omits "all")
     int pageNo = 1;
     int pageSize = 100;
+    std::optional<bool> addReportBreakdown;  // Subscriber account status only
 
     static ReportFilterDto fromRequest(const drogon::HttpRequestPtr& req);
 };
@@ -210,9 +212,11 @@ interface ReportFilterDto {
   endDate?: string;         // ISO date "YYYY-MM-DD", e.g. "2026-10-22"
   partnerId?: string;       // Commercial partner ID, e.g. "p-mtn-001" or UUID (required ONLY for partner-invoices)
   status?: string;          // "active" | "inactive" | "pending" (omit or ignore if "all")
-  plan?: string;            // "standard" | "premium" | "corporate" (omit or ignore if "all")
+  plan?: string;            // Legacy plan code filters
+  planId?: string | null;   // Subscription plan UUID; null means all plans
   channel?: string;         // "email" | "sms" | "push" (omit or ignore if "all")
   publicationId?: string;   // Optional publication UUID filter
+  addReportBreakdown?: boolean; // Subscriber account status: include paginated breakdown table
 }
 ```
 
@@ -771,10 +775,11 @@ interface PartnerQuotaSummary {
     "endDate": "YYYY-MM-DD",
     "planId": "<subscription_plans.id> | null",
     "pageNo": 1,
-    "pageSize": 5
+    "pageSize": 5,
+    "addReportBreakdown": true
   }
   ```
-  `partnerId: null` means all partners; otherwise it scopes results to the selected commercial partner. `planId: null` means all plans. The UI obtains partner IDs from the partner directory and plan IDs and labels from the same `admin/get-all-subscription-plans` listing used by `/admin/subscription-plans`. The date range includes subscriptions whose active interval overlaps the selected window (`startedOn <= endDate` and `expiresOn >= startDate`). There is intentionally no account-status request filter; active/expired status is reported as data. The `renewedWithinWindow` KPI uses a fixed 30-day lookback.
+  `partnerId: null` means all partners; otherwise it scopes results to the selected commercial partner. `planId: null` means all plans. The UI obtains partner IDs from the partner directory and plan IDs and labels from the same `admin/get-all-subscription-plans` listing used by `/admin/subscription-plans`. The date range includes subscriptions whose active interval overlaps the selected window (`startedOn <= endDate` and `expiresOn >= startDate`). There is intentionally no account-status request filter; active/expired status is reported as data. The `renewedWithinWindow` KPI uses a fixed 30-day lookback. When `addReportBreakdown` is `false`, return the summary and charts without table fields; when `true`, include the table columns, first page of rows, and pagination metadata.
 - **Response `result` payload (the frontend renders this shape directly):**
   ```json
   {
@@ -810,7 +815,7 @@ interface PartnerQuotaSummary {
     "pagination": { "pageNo": 1, "pageSize": 5, "totalCount": 7, "totalPages": 2 }
   }
   ```
-  `rows` contains only the requested page; `totalCount` and `totalPages` describe the full filtered result. The table pager requests the next page using the same report filters and pagination fields. Keep `summary`, `charts`, `columns`, `rows`, and `pagination` keys stable so the frontend and backend share this contract.
+  `rows` contains only the requested page; `totalCount` and `totalPages` describe the full filtered result. After the initial report request, pagination fetches rows from `POST /api/v1/reports/subscriber-account-status/table`, using the same filters and `addReportBreakdown: true` with the updated `pageNo` / `pageSize`. The table endpoint returns `{ "columns": [...], "rows": [...], "pagination": { "pageNo": 2, "pageSize": 5, "totalCount": 7, "totalPages": 2 } }`. Keep the response fields stable so the frontend and backend share this contract.
 
 ---
 
@@ -1332,7 +1337,7 @@ Rendered directly inside `/admin/push-notifications` (`fetchPushDashboard()` in 
 | 7 | Financial *(New)* | `subscription_expiry_renewals` | `POST /api/v1/reports/subscription-expiry-renewals` | `startDate`, `endDate`, `plan` | Phase 2 |
 | 8 | Financial *(New)* | `single_copy_paywall_funnel` | `POST /api/v1/reports/single-copy-paywall-funnel` | `startDate`, `endDate` | Phase 2 |
 | 9 | Users | `subscriber_demographics` | `POST /api/v1/reports/subscriber-demographics` | `startDate`, `endDate`, `status` | Phase 1 |
-| 10 | Users *(New)* | `subscriber_account_status` | `POST /api/v1/reports/subscriber-account-status` | `partnerId`, `startDate`, `endDate`, `planId`, `pageNo`, `pageSize` | Phase 2 |
+| 10 | Users *(New)* | `subscriber_account_status` | `POST /api/v1/reports/subscriber-account-status` + `/table` | `partnerId`, `startDate`, `endDate`, `planId`, `pageNo`, `pageSize`, `addReportBreakdown` | Phase 2 |
 | 11 | Users | `plan_distribution` | `POST /api/v1/reports/plan-distribution` | `plan` | Phase 1 |
 | 12 | Users *(New)* | `subscriber_retention_cohorts` | `POST /api/v1/reports/subscriber-retention-cohorts` | `startDate`, `endDate`, `planId` | Phase 2 |
 | 13 | Content | `newspaper_engagement` | `POST /api/v1/reports/newspaper-engagement` | `startDate`, `endDate` | Phase 1 |

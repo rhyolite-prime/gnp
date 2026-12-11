@@ -1,5 +1,5 @@
 import type { BaseApiResponse } from '~/models';
-import type { PartnerInvoiceReport, PlanDistributionReport, SubscriberAccountStatusReport } from '~/models/reports';
+import type { PartnerInvoiceReport, PlanDistributionReport, SubscriberAccountStatusReport, SubscriberAccountStatusTablePage } from '~/models/reports';
 import { getMockReportData, MOCK_PARTNERS_LIST } from '~/mocks/reports/index.js';
 
 export interface ReportFilterDto {
@@ -16,6 +16,8 @@ export interface ReportFilterDto {
   includeCharts?: boolean;
   pageNo?: number;
   pageSize?: number;
+  /** Whether the subscriber-account report should include table columns, rows, and pagination. */
+  addReportBreakdown?: boolean;
 }
 
 /**
@@ -54,25 +56,47 @@ export const generateSingleCopyFunnelReport = async (dto: ReportFilterDto) => ge
 
 // 2. User & Subscriber
 export const generateSubscriberDemographicsReport = async (dto: ReportFilterDto) => getMockReportData('subscriber_demographics', dto);
+
+const buildSubscriberAccountStatusRequestBody = (dto: ReportFilterDto) => ({
+  partnerId: dto.partnerId ?? null,
+  startDate: dto.startDate,
+  endDate: dto.endDate,
+  planId: dto.planId ?? null,
+  pageNo: dto.pageNo,
+  pageSize: dto.pageSize,
+  addReportBreakdown: dto.addReportBreakdown ?? false,
+});
+
 export const generateSubscriberAccountStatusReport = async (dto: ReportFilterDto): Promise<SubscriberAccountStatusReport> => {
   const response = await gnpAdminUserHttpClient<BaseApiResponse<SubscriberAccountStatusReport>>(
     'reports/subscriber-account-status',
     '',
     {
       method: 'post',
-      body: {
-        partnerId: dto.partnerId ?? null,
-        startDate: dto.startDate,
-        endDate: dto.endDate,
-        planId: dto.planId ?? null,
-        pageNo: dto.pageNo,
-        pageSize: dto.pageSize,
-      },
+      body: buildSubscriberAccountStatusRequestBody(dto),
     },
   );
 
   if (!response?.success || !response.result) {
     throw new Error(response?.message || 'Unable to generate subscriber account status report');
+  }
+
+  return response.result;
+};
+
+/** Fetches only one subscriber-account table page after the initial report request. */
+export const generateSubscriberAccountStatusTableReport = async (dto: ReportFilterDto): Promise<SubscriberAccountStatusTablePage> => {
+  const response = await gnpAdminUserHttpClient<BaseApiResponse<SubscriberAccountStatusTablePage>>(
+    'reports/subscriber-account-status/table',
+    '',
+    {
+      method: 'post',
+      body: buildSubscriberAccountStatusRequestBody(dto),
+    },
+  );
+
+  if (!response?.success || !response.result) {
+    throw new Error(response?.message || 'Unable to load subscriber account status report breakdown');
   }
 
   return response.result;
