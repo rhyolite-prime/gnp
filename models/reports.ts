@@ -101,6 +101,28 @@ export interface ReportPagination {
   totalPages: number;
 }
 
+/** `result` shape for POST /api/v1/reports/plan-distribution. */
+export interface PlanDistributionReport {
+  summary: Array<{
+    key: string;
+    label: string;
+    value: number;
+    format: 'number' | 'percent';
+    changePct?: number;
+  }>;
+  charts: Array<Record<string, any>>;
+  columns: ReportTableColumn[];
+  rows: Array<{
+    planCode: string;
+    planName: string;
+    billingCycle: string;
+    unitPrice: number;
+    subscribers: number;
+    mrrGhs: number;
+    status: string;
+  }>;
+}
+
 /** `result` shape for POST /api/v1/reports/subscriber-account-status. */
 export interface SubscriberAccountStatusReport {
   summary: Array<{

@@ -676,22 +676,67 @@ interface PartnerQuotaSummary {
 - **Method & URL:** `POST /api/v1/reports/plan-distribution`
 - **Frontend Caller:** `generatePlanDistributionReport(dto)`
 - **PostgreSQL Tables:** `user_subscriptions`, `subscription_plans`, `commercial_partner_sub_accounts`
-- **Request Params:** `{ "plan": "standard" | "premium" | "corporate" }`
-- **Response `result` Payload:**
-  - `summary`: `activePaidSeats` (`number`), `individualSeats` (`number`), `corporateSeats` (`number`), `annualSharePct` (`percent`)
-  - `charts`: `subscribers_by_plan_donut` (`donut`), `mrr_vs_headcount_bar` (`bar_line`)
-  - `rows[]` schema:
-    ```json
-    {
-      "planCode": "PLN-PREM-M",
-      "planName": "Premium All-6 Publications",
-      "billingCycle": "Monthly",
-      "unitPrice": 60.0,
-      "subscribers": 4680,
-      "mrrGhs": 280800.0,
-      "status": "Active"
-    }
-    ```
+- **Request body:**
+  ```json
+  {
+    "startDate": "YYYY-MM-DD",
+    "endDate": "YYYY-MM-DD",
+    "planId": "<subscription_plans.id> | null"
+  }
+  ```
+  The plan dropdown is populated from `admin/get-all-subscription-plans`, the same listing API used by `/admin/subscription-plans`. `planId: null` means all plans. Apply the date range to subscriptions whose active period overlaps the requested window (`startedOn <= endDate` and `expiresOn >= startDate`).
+- **Response `result` payload (rendered directly by the report viewer):**
+  ```json
+  {
+    "summary": [
+      { "key": "activePaidSeats", "label": "Total Active Subscriptions", "value": 15820, "format": "number", "changePct": 13.4 },
+      { "key": "individualSeats", "label": "Individual Subscribers", "value": 9410, "format": "number", "changePct": 11.2 },
+      { "key": "corporateSeats", "label": "Corporate B2B Seats", "value": 6410, "format": "number", "changePct": 16.9 },
+      { "key": "annualSharePct", "label": "Annual Plan Share", "value": 28.5, "format": "percent", "changePct": 3.8 }
+    ],
+    "charts": [
+      {
+        "id": "subscribers_by_plan_donut",
+        "title": "Active Subscribers by Plan Tier",
+        "type": "donut",
+        "items": [
+          { "name": "Corporate Enterprise Seats", "value": 6410 },
+          { "name": "Premium Monthly", "value": 4680 },
+          { "name": "Standard Monthly", "value": 2940 },
+          { "name": "Premium Annual", "value": 1790 }
+        ]
+      },
+      {
+        "id": "mrr_vs_headcount_bar",
+        "title": "Subscribers vs Monthly Revenue Contribution",
+        "type": "bar_line",
+        "labels": ["Corporate Seats", "Premium Monthly", "Standard Monthly", "Premium Annual"],
+        "yAxisLabel": "Subscribers",
+        "secondaryYAxisLabel": "MRR (GHS)",
+        "series": [
+          { "name": "Active Subscribers", "type": "bar", "data": [6410, 4680, 2940, 1790] },
+          { "name": "Monthly Revenue (GHS)", "type": "line", "yAxisIndex": 1, "data": [96400, 140400, 51450, 86516] }
+        ]
+      }
+    ],
+    "columns": [
+      { "key": "planCode", "label": "Plan Code", "format": "text" },
+      { "key": "planName", "label": "Plan Name", "format": "text" },
+      { "key": "billingCycle", "label": "Billing Cycle", "format": "text" },
+      { "key": "unitPrice", "label": "Price (GHS)", "align": "right", "format": "currency" },
+      { "key": "subscribers", "label": "Active Subscribers", "align": "right", "format": "number" },
+      { "key": "mrrGhs", "label": "MRR Equivalent (GHS)", "align": "right", "format": "currency" },
+      { "key": "status", "label": "Status", "format": "badge" }
+    ],
+    "rows": [
+      { "planCode": "PLN-CORP-ENT", "planName": "Corporate B2B Multi-Seat", "billingCycle": "Monthly Invoice", "unitPrice": 15.0, "subscribers": 6410, "mrrGhs": 96150.0, "status": "Active" },
+      { "planCode": "PLN-PREM-M", "planName": "Premium All-6 Publications", "billingCycle": "Monthly", "unitPrice": 60.0, "subscribers": 4680, "mrrGhs": 280800.0, "status": "Active" },
+      { "planCode": "PLN-STD-M", "planName": "Standard Daily Graphic + Mirror", "billingCycle": "Monthly", "unitPrice": 35.0, "subscribers": 2940, "mrrGhs": 102900.0, "status": "Active" },
+      { "planCode": "PLN-PREM-Y", "planName": "Premium Annual All-Access", "billingCycle": "Annual", "unitPrice": 580.0, "subscribers": 1790, "mrrGhs": 86516.67, "status": "Active" }
+    ]
+  }
+  ```
+  Keep `summary`, `charts`, `columns`, and `rows` stable so the frontend and backend share the same rendering contract.
 
 ---
 
@@ -699,7 +744,7 @@ interface PartnerQuotaSummary {
 - **Method & URL:** `POST /api/v1/reports/subscriber-retention-cohorts`
 - **Frontend Caller:** `generateSubscriberRetentionReport(dto)`
 - **PostgreSQL Tables:** `user_subscriptions`, `subscription_lifecycle_events` *(new)*, `payments`
-- **Request Params:** `{ "startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD", "plan": "standard" | "premium" | "corporate" }`
+- **Request body:** `{ "startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD", "planId": "<subscription_plans.id> | null" }`. The plan selector is populated from `admin/get-all-subscription-plans`, the same listing API used by `/admin/subscription-plans`; `null` means all plans.
 - **Response `result` Payload:**
   - `summary`: `m1RetentionPct` (`percent`), `m3RetentionPct` (`percent`), `m6RetentionPct` (`percent`), `avgTenureMonths` (`number`)
   - `charts`: `cohort_retention_heatmap` (`heatmap`, `span: "full"` — `xLabels`, `yLabels`, `matrix: [[xIdx, yIdx, pct], ...]`)
@@ -1291,7 +1336,7 @@ Rendered directly inside `/admin/push-notifications` (`fetchPushDashboard()` in 
 | 9 | Users | `subscriber_demographics` | `POST /api/v1/reports/subscriber-demographics` | `startDate`, `endDate`, `status` | Phase 1 |
 | 10 | Users *(New)* | `subscriber_account_status` | `POST /api/v1/reports/subscriber-account-status` | `startDate`, `endDate`, `status`, `plan`, `renewalWindowDays` | Phase 2 |
 | 11 | Users | `plan_distribution` | `POST /api/v1/reports/plan-distribution` | `plan` | Phase 1 |
-| 12 | Users *(New)* | `subscriber_retention_cohorts` | `POST /api/v1/reports/subscriber-retention-cohorts` | `startDate`, `endDate`, `plan` | Phase 2 |
+| 12 | Users *(New)* | `subscriber_retention_cohorts` | `POST /api/v1/reports/subscriber-retention-cohorts` | `startDate`, `endDate`, `planId` | Phase 2 |
 | 13 | Content | `newspaper_engagement` | `POST /api/v1/reports/newspaper-engagement` | `startDate`, `endDate` | Phase 1 |
 | 14 | Content | `content_inventory` | `POST /api/v1/reports/content-inventory` | `status` | Phase 1 |
 | 15 | Content | `ingestion_jobs` | `POST /api/v1/reports/ingestion-jobs` | `startDate`, `endDate`, `status` | Phase 1 |
