@@ -1,5 +1,5 @@
 import type { BaseApiResponse } from '~/models';
-import type { PartnerInvoiceReport, SubscriberAccountStatusReport } from '~/models/reports';
+import type { PartnerInvoiceReport, PlanDistributionReport, SubscriberAccountStatusReport } from '~/models/reports';
 import { getMockReportData, MOCK_PARTNERS_LIST } from '~/mocks/reports/index.js';
 
 export interface ReportFilterDto {
@@ -9,7 +9,7 @@ export interface ReportFilterDto {
   publicationId?: string;
   status?: string;
   plan?: string;
-  /** Subscription plan listing ID, used by the subscriber account status report. */
+  /** Subscription plan listing ID, used by subscriber account status, distribution, and retention reports. */
   planId?: string | null;
   channel?: string;
   /** Include chart blocks in the rendered report (client-side presentation toggle). */
@@ -56,8 +56,50 @@ export const generateSingleCopyFunnelReport = async (dto: ReportFilterDto) => ge
 
 // 2. User & Subscriber
 export const generateSubscriberDemographicsReport = async (dto: ReportFilterDto) => getMockReportData('subscriber_demographics', dto);
-export const generateSubscriberAccountStatusReport = async (dto: ReportFilterDto): Promise<SubscriberAccountStatusReport> => getMockReportData('subscriber_account_status', dto);
-export const generatePlanDistributionReport = async (dto: ReportFilterDto) => getMockReportData('plan_distribution', dto);
+export const generateSubscriberAccountStatusReport = async (dto: ReportFilterDto): Promise<SubscriberAccountStatusReport> => {
+  const response = await gnpAdminUserHttpClient<BaseApiResponse<SubscriberAccountStatusReport>>(
+    'reports/subscriber-account-status',
+    '',
+    {
+      method: 'post',
+      body: {
+        startDate: dto.startDate,
+        endDate: dto.endDate,
+        planId: dto.planId ?? null,
+        renewalWindowDays: dto.renewalWindowDays,
+        pageNo: dto.pageNo,
+        pageSize: dto.pageSize,
+      },
+    },
+  );
+
+  if (!response?.success || !response.result) {
+    throw new Error(response?.message || 'Unable to generate subscriber account status report');
+  }
+
+  return response.result;
+};
+
+export const generatePlanDistributionReport = async (dto: ReportFilterDto): Promise<PlanDistributionReport> => {
+  const response = await gnpAdminUserHttpClient<BaseApiResponse<PlanDistributionReport>>(
+    'reports/plan-distribution',
+    '',
+    {
+      method: 'post',
+      body: {
+        startDate: dto.startDate,
+        endDate: dto.endDate,
+        planId: dto.planId ?? null,
+      },
+    },
+  );
+
+  if (!response?.success || !response.result) {
+    throw new Error(response?.message || 'Unable to generate subscription plan distribution report');
+  }
+
+  return response.result;
+};
 export const generateSubscriberRetentionReport = async (dto: ReportFilterDto) => getMockReportData('subscriber_retention_cohorts', dto);
 
 // 3. Content & Newspaper
