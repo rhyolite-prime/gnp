@@ -766,6 +766,7 @@ interface PartnerQuotaSummary {
 - **Request body:**
   ```json
   {
+    "partnerId": "<commercial_partners.id> | null",
     "startDate": "YYYY-MM-DD",
     "endDate": "YYYY-MM-DD",
     "planId": "<subscription_plans.id> | null",
@@ -773,7 +774,7 @@ interface PartnerQuotaSummary {
     "pageSize": 5
   }
   ```
-  `planId: null` means all plans. The UI obtains plan IDs and labels from the same `admin/get-all-subscription-plans` listing used by `/admin/subscription-plans`. The date range includes subscriptions whose active interval overlaps the selected window (`startedOn <= endDate` and `expiresOn >= startDate`). There is intentionally no account-status request filter; active/expired status is reported as data. The `renewedWithinWindow` KPI uses a fixed 30-day lookback.
+  `partnerId: null` means all partners; otherwise it scopes results to the selected commercial partner. `planId: null` means all plans. The UI obtains partner IDs from the partner directory and plan IDs and labels from the same `admin/get-all-subscription-plans` listing used by `/admin/subscription-plans`. The date range includes subscriptions whose active interval overlaps the selected window (`startedOn <= endDate` and `expiresOn >= startDate`). There is intentionally no account-status request filter; active/expired status is reported as data. The `renewedWithinWindow` KPI uses a fixed 30-day lookback.
 - **Response `result` payload (the frontend renders this shape directly):**
   ```json
   {
@@ -1331,7 +1332,7 @@ Rendered directly inside `/admin/push-notifications` (`fetchPushDashboard()` in 
 | 7 | Financial *(New)* | `subscription_expiry_renewals` | `POST /api/v1/reports/subscription-expiry-renewals` | `startDate`, `endDate`, `plan` | Phase 2 |
 | 8 | Financial *(New)* | `single_copy_paywall_funnel` | `POST /api/v1/reports/single-copy-paywall-funnel` | `startDate`, `endDate` | Phase 2 |
 | 9 | Users | `subscriber_demographics` | `POST /api/v1/reports/subscriber-demographics` | `startDate`, `endDate`, `status` | Phase 1 |
-| 10 | Users *(New)* | `subscriber_account_status` | `POST /api/v1/reports/subscriber-account-status` | `startDate`, `endDate`, `planId`, `pageNo`, `pageSize` | Phase 2 |
+| 10 | Users *(New)* | `subscriber_account_status` | `POST /api/v1/reports/subscriber-account-status` | `partnerId`, `startDate`, `endDate`, `planId`, `pageNo`, `pageSize` | Phase 2 |
 | 11 | Users | `plan_distribution` | `POST /api/v1/reports/plan-distribution` | `plan` | Phase 1 |
 | 12 | Users *(New)* | `subscriber_retention_cohorts` | `POST /api/v1/reports/subscriber-retention-cohorts` | `startDate`, `endDate`, `planId` | Phase 2 |
 | 13 | Content | `newspaper_engagement` | `POST /api/v1/reports/newspaper-engagement` | `startDate`, `endDate` | Phase 1 |
