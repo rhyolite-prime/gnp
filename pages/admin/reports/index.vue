@@ -151,16 +151,6 @@
                 </select>
               </div>
 
-              <!-- Renewal Window Dropdown (renewed within the last X days) -->
-              <div v-if="selectedReport.parameters.includes('renewalWindow')">
-                <label class="block text-sm font-medium text-gray-700 mb-1">Renewal Lookback Window</label>
-                <select v-model="params.renewalWindow" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm p-2 border bg-white">
-                  <option value="7">Last 7 Days</option>
-                  <option value="30">Last 30 Days</option>
-                  <option value="60">Last 60 Days</option>
-                  <option value="90">Last 90 Days</option>
-                </select>
-              </div>
             </div>
 
             <div v-else class="text-sm text-gray-500 italic p-4 bg-gray-50 rounded-lg border border-gray-100">
