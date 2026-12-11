@@ -125,6 +125,26 @@ export interface PlanDistributionReport {
   }>;
 }
 
+/** `result` shape for POST /api/v1/reports/subscriber-retention-cohorts. */
+export interface SubscriberRetentionCohortsReport {
+  summary: Array<{
+    key: 'm1RetentionPct' | 'm3RetentionPct' | 'm6RetentionPct' | 'avgTenureMonths' | string;
+    label: string;
+    value: number;
+    format: 'number' | 'percent' | 'currency';
+    changePct?: number;
+  }>;
+  charts: Array<Record<string, any>>;
+  columns: ReportTableColumn[];
+  rows: Array<{
+    cohortMonth: string;
+    initialSubscribers: number;
+    m1Pct: number | null;
+    m3Pct: number | null;
+    ltvGhs: number;
+  }>;
+}
+
 /** `result` shape for POST /api/v1/reports/subscriber-account-status. */
 export interface SubscriberAccountStatusReport {
   summary: Array<{

@@ -1,5 +1,5 @@
 import type { BaseApiResponse } from '~/models';
-import type { PartnerInvoiceReport, PlanDistributionReport, SubscriberAccountStatusReport, SubscriberAccountStatusTablePage } from '~/models/reports';
+import type { PartnerInvoiceReport, PlanDistributionReport, SubscriberAccountStatusReport, SubscriberAccountStatusTablePage, SubscriberRetentionCohortsReport } from '~/models/reports';
 import { getMockReportData, MOCK_PARTNERS_LIST } from '~/mocks/reports/index.js';
 
 export interface ReportFilterDto {
@@ -122,7 +122,26 @@ export const generatePlanDistributionReport = async (dto: ReportFilterDto): Prom
 
   return response.result;
 };
-export const generateSubscriberRetentionReport = async (dto: ReportFilterDto) => getMockReportData('subscriber_retention_cohorts', dto);
+export const generateSubscriberRetentionReport = async (dto: ReportFilterDto): Promise<SubscriberRetentionCohortsReport> => {
+  const response = await gnpAdminUserHttpClient<BaseApiResponse<SubscriberRetentionCohortsReport>>(
+    'reports/subscriber-retention-cohorts',
+    '',
+    {
+      method: 'post',
+      body: {
+        startDate: dto.startDate,
+        endDate: dto.endDate,
+        planId: dto.planId ?? null,
+      },
+    },
+  );
+
+  if (!response?.success || !response.result) {
+    throw new Error(response?.message || 'Unable to generate subscriber retention cohorts report');
+  }
+
+  return response.result;
+};
 
 // 3. Content & Newspaper
 export const generateNewspaperEngagementReport = async (dto: ReportFilterDto) => getMockReportData('newspaper_engagement', dto);
