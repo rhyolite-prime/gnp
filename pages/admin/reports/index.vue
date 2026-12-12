@@ -40,7 +40,7 @@
     </div>
 
     <!-- Detailed Report View -->
-    <div v-else class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden print:shadow-none print:border-none print:bg-transparent">
+    <div v-else class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-visible print:shadow-none print:border-none print:bg-transparent">
       <div class="p-6 border-b border-gray-200 bg-gray-50/50 print:hidden">
         <div class="flex items-center gap-3 mb-2">
           <div class="p-2 bg-primary-100 text-primary-700 rounded-lg">
@@ -52,10 +52,10 @@
       </div>
 
       <div class="p-6 print:p-0">
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div class="grid grid-cols-1 lg:grid-cols-3 lg:items-start gap-8">
 
           <!-- Configuration Sidebar -->
-          <div class="lg:col-span-1 space-y-6 print:hidden">
+          <div class="lg:col-span-1 space-y-6 print:hidden lg:sticky lg:top-4 lg:self-start lg:z-20 lg:rounded-xl lg:border lg:border-gray-200 lg:bg-white lg:p-5 lg:shadow-sm">
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-2">Select Report Type</label>
               <select
