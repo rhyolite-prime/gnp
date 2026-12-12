@@ -2,7 +2,7 @@
 // Backend Target: https://github.com/rhyolite-prime/gnp-api (CommercialPartnerService, CampaignsController, AffiliateService)
 
 export const PARTNER_AND_MARKETING_REPORTS_MOCK = {
-  // 4.1 Partner Sub-account Engagement -> POST /api/v1/reports/partner-engagement
+  // 4.1 Partner Subscriber Engagement -> POST /api/v1/reports/partner-engagement
   // Source tables: commercial_partners, commercial_partner_sub_accounts, reading_history
   partner_engagement: {
     endpoint: '/api/v1/reports/partner-engagement',

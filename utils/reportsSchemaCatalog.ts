@@ -326,7 +326,7 @@ export const REPORT_GROUPS: ReportGroupDefinition[] = [
       {
         id: 'partner_engagement',
         groupId: 'partners',
-        name: 'Partner Sub-account Engagement',
+        name: 'Partner Subscriber Engagement',
         description: 'Granular insights into partner member reads (`publication_reads`), session durations (`user_sessions`), active reader penetration, and top titles.',
         parameters: ['partner', 'dateRange'],
         endpoint: '/api/v1/reports/partner-engagement',
