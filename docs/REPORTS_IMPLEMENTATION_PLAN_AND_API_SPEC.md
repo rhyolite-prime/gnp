@@ -919,6 +919,21 @@ interface PartnerQuotaSummary {
 
 ---
 
+### Endpoint 4.0.1 — Commercial Partner Directory Report
+- **Method & URL:** `POST /api/v1/reports/commercial-partners`
+- **Frontend Caller:** `generateCommercialPartnerDirectoryReport({ pageNo, pageSize })`
+- **Request Params:** `{ "pageNo": 1, "pageSize": 5 }` *(optional; the report UI sends the current table page)*
+- **Response `result` Payload:**
+  - `endpoint`: report endpoint identifier
+  - `summary[]`: summary metrics with `key`, `label`, `value`, `format`, and optional `changePct`
+  - `charts[]`: four chart definitions consumed by the report chart renderer
+  - `columns[]`: table columns with `key`, `label`, and optional alignment/format metadata
+  - `rows[]`: current page of partner records matching the supplied columns
+  - `totalCount`, `pageNo`, `pageSize`: pagination metadata
+  - `data[]`: paged row data (the client uses this when `rows` is not supplied)
+
+---
+
 ### Endpoint 4.1 — Partner Subscriber Engagement
 - **Method & URL:** `POST /api/v1/reports/partner-engagement`
 - **Frontend Caller:** `generatePartnerEngagementReport(dto)`

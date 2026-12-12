@@ -408,7 +408,7 @@
                   </div>
                   <div v-if="activeReportData.pagination" class="flex flex-col gap-3 border-t border-gray-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                     <p class="text-sm text-gray-600">
-                      Showing {{ activeReportData.pagination.totalCount ? ((activeReportData.pagination.pageNo - 1) * activeReportData.pagination.pageSize) + 1 : 0 }}–{{ Math.min(activeReportData.pagination.pageNo * activeReportData.pagination.pageSize, activeReportData.pagination.totalCount) }} of {{ activeReportData.pagination.totalCount }} accounts
+                      Showing {{ activeReportData.pagination.totalCount ? ((activeReportData.pagination.pageNo - 1) * activeReportData.pagination.pageSize) + 1 : 0 }}–{{ Math.min(activeReportData.pagination.pageNo * activeReportData.pagination.pageSize, activeReportData.pagination.totalCount) }} of {{ activeReportData.pagination.totalCount }} records
                     </p>
                     <div class="flex flex-wrap items-center gap-2">
                       <span v-if="isLoadingReportTable" class="inline-flex items-center gap-1.5 text-sm text-primary-700" role="status" aria-live="polite">
@@ -795,44 +795,10 @@ const reportHandlers: Record<string, (p: typeof params) => Promise<any>> = {
 
   // 4. Commercial Partner (B2B)
   partner_engagement: (p) => generatePartnerEngagementReport({ startDate: p.startDate, endDate: p.endDate }),
-  commercial_partner_directory: async () => {
-    const pageSize = 100;
-    const firstPage = await getCommercialPartners({ pageNo: 1, pageSize });
-    const totalPages = Math.max(1, Number(firstPage?.totalPages) || 1);
-    const otherPages = await Promise.all(
-      Array.from({ length: totalPages - 1 }, (_, index) =>
-        getCommercialPartners({ pageNo: index + 2, pageSize }),
-      ),
-    );
-    const partners = [
-      ...(Array.isArray(firstPage?.data) ? firstPage.data : []),
-      ...otherPages.flatMap((page) => Array.isArray(page?.data) ? page.data : []),
-    ];
-
-    return {
-      endpoint: '/api/v1/admin/get-all-partners',
-      summary: [
-        { key: 'totalPartners', label: 'Total Partners', value: Number(firstPage?.totalCount) || partners.length, format: 'number' },
-        { key: 'activePartners', label: 'Active Partners', value: partners.filter((partner) => String(partner.status).toLowerCase() === 'active').length, format: 'number' },
-        { key: 'totalSubscriberQuota', label: 'Total Subscriber Quota', value: partners.reduce((total, partner) => total + (Number(partner.subscriberQuota) || 0), 0), format: 'number' },
-      ],
-      charts: [],
-      columns: [
-        { key: 'partnerIdentifier', label: 'Partner ID' },
-        { key: 'name', label: 'Partner Name' },
-        { key: 'accountType', label: 'Account Type' },
-        { key: 'contactName', label: 'Contact Name' },
-        { key: 'contactEmail', label: 'Contact Email' },
-        { key: 'contactPhone', label: 'Contact Phone' },
-        { key: 'defaultSubscriptionPlanName', label: 'Subscription Plan' },
-        { key: 'subscriberQuota', label: 'Subscriber Quota', align: 'right', format: 'number' },
-        { key: 'remainingQuota', label: 'Remaining Quota', align: 'right', format: 'number' },
-        { key: 'status', label: 'Status', format: 'badge' },
-        { key: 'createdAt', label: 'Created At' },
-      ],
-      rows: partners,
-    };
-  },
+  commercial_partner_directory: () => generateCommercialPartnerDirectoryReport({
+    pageNo: accountStatusPageNo.value,
+    pageSize: accountStatusPageSize.value,
+  }),
   partner_quota: () => generatePartnerQuotaReport(),
   partner_api_usage: (p) => generatePartnerApiUsageReport({ startDate: p.startDate, endDate: p.endDate }),
 
@@ -893,7 +859,34 @@ const generateReport = async () => {
       generatedInvoiceId.value = data?.invoiceNo ?? '';
       invoiceGenerated.value = true;
     } else {
-      activeReportData.value = data;
+      if (reportId === 'commercial_partner_directory') {
+        const totalCount = Number(data?.totalCount ?? data?.pagination?.totalCount);
+        const pageNo = Number(data?.pageNo ?? data?.pagination?.pageNo ?? accountStatusPageNo.value);
+        const pageSize = Number(data?.pageSize ?? data?.pagination?.pageSize ?? accountStatusPageSize.value);
+        accountStatusPageNo.value = pageNo;
+        accountStatusPageSize.value = pageSize;
+        const rows = Array.isArray(data?.rows)
+          ? data.rows
+          : Array.isArray(data?.data)
+            ? data.data
+            : [];
+        activeReportData.value = {
+          ...data,
+          rows,
+          ...(Number.isFinite(totalCount) && Number.isFinite(pageNo) && Number.isFinite(pageSize) && pageSize > 0
+            ? {
+                pagination: {
+                  pageNo,
+                  pageSize,
+                  totalCount,
+                  totalPages: Math.ceil(totalCount / pageSize),
+                },
+              }
+            : {}),
+        };
+      } else {
+        activeReportData.value = data;
+      }
       reportGenerated.value = true;
     }
   } catch (error) {
