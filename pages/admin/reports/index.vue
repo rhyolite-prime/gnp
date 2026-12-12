@@ -107,17 +107,28 @@
                 </div>
               </div>
 
-              <!-- Newspaper edition selector for edition performance -->
+              <!-- Optional newspaper edition filter for edition performance -->
               <div v-if="selectedReport.parameters.includes('newspapers')">
-                <label class="block text-sm font-medium text-gray-700 mb-1">Newspapers / Editions</label>
-                <select v-model="params.newspaperIds" multiple :disabled="isLoadingNewspapers" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm p-2 border bg-white min-h-36 disabled:cursor-not-allowed disabled:opacity-60">
-                  <option v-for="newspaper in newspaperList" :key="newspaper.id" :value="newspaper.id">
-                    {{ newspaper.publicationName || newspaper.title || 'Newspaper' }}{{ newspaper.publicationDate ? ` · ${newspaper.publicationDate}` : '' }}{{ newspaper.editionNumber ? ` · Edition ${newspaper.editionNumber}` : '' }}
-                  </option>
-                </select>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Newspapers / Editions <span class="font-normal text-gray-400">(optional)</span></label>
+                <VueMultiselect
+                  v-model="selectedNewspapers"
+                  :options="newspaperList"
+                  :multiple="true"
+                  :close-on-select="false"
+                  :clear-on-select="false"
+                  :preserve-search="true"
+                  :loading="isLoadingNewspapers"
+                  :disabled="isLoadingNewspapers"
+                  :custom-label="newspaperOptionLabel"
+                  track-by="id"
+                  placeholder="All newspapers and editions"
+                  select-label="Select"
+                  deselect-label="Remove"
+                  class="multiselect-custom"
+                />
                 <p v-if="isLoadingNewspapers" class="mt-1 text-xs text-gray-500">Loading newspapers…</p>
                 <p v-else-if="!newspaperList.length" class="mt-1 text-xs text-amber-700">No newspapers or editions are available.</p>
-                <p v-else class="mt-1 text-xs text-gray-500">Select one or more editions (Ctrl/Cmd-click for multiple).</p>
+                <p v-else class="mt-1 text-xs text-gray-500">Leave empty to include all newspapers and editions.</p>
               </div>
 
               <!-- Status Dropdown -->
@@ -474,6 +485,8 @@ import {
   DocumentArrowDownIcon,
   EnvelopeIcon,
 } from '@heroicons/vue/24/outline';
+import VueMultiselect from 'vue-multiselect';
+import 'vue-multiselect/dist/vue-multiselect.css';
 import EChartCanvas from '~/components/reports/EChartCanvas.vue';
 import { MOCK_REPORT_GROUPS, MOCK_PARTNERS_LIST } from '~/mocks/reports/index.js';
 import { buildEChartOptionFromPlainData } from '~/utils/reportChartOption.js';
@@ -553,6 +566,19 @@ const accountStatusPageNo = ref(1);
 const accountStatusPageSize = ref(5);
 
 const partnerList = ref<any[]>([...MOCK_PARTNERS_LIST]);
+
+const newspaperOptionLabel = (newspaper: any) => [
+  newspaper.publicationName || newspaper.title || 'Newspaper',
+  newspaper.publicationDate,
+  newspaper.editionNumber ? `Edition ${newspaper.editionNumber}` : '',
+].filter(Boolean).join(' · ');
+
+const selectedNewspapers = computed({
+  get: () => newspaperList.value.filter((newspaper) => params.newspaperIds.includes(newspaper.id)),
+  set: (selection: any[]) => {
+    params.newspaperIds = selection.map((newspaper) => newspaper.id);
+  },
+});
 
 const getAllPartners = async () => {
   try {
@@ -714,7 +740,7 @@ const buildReportTitle = (report: ReportParameter, p: typeof params) => {
     const selectedNames = newspaperList.value
       .filter((newspaper) => p.newspaperIds.includes(newspaper.id))
       .map((newspaper) => newspaper.publicationName || newspaper.title || newspaper.id);
-    filters.push(`Newspapers: ${selectedNames.length ? selectedNames.join(', ') : 'None selected'}`);
+    filters.push(`Newspapers: ${selectedNames.length ? selectedNames.join(', ') : 'All Newspapers'}`);
   }
 
   if (report.id === 'subscriber_account_status') {
@@ -840,10 +866,6 @@ const generateReport = async () => {
     (!params.startDate || !params.endDate || params.startDate > params.endDate)
   ) {
     $toast?.error?.('Choose a valid start and end date for the report.');
-    return;
-  }
-  if (reportId === 'newspaper_edition_performance' && !params.newspaperIds.length) {
-    $toast?.error?.('Select at least one newspaper edition for the report.');
     return;
   }
   const handler = reportHandlers[reportId] || ((p: typeof params) => runReportById(reportId, p));

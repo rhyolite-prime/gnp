@@ -174,7 +174,7 @@ export const generateNewspaperEditionPerformanceReport = async (dto: ReportFilte
       body: {
         startDate: dto.startDate,
         endDate: dto.endDate,
-        newspaperIds: dto.newspaperIds ?? [],
+        ...(dto.newspaperIds?.length ? { newspaperIds: dto.newspaperIds } : {}),
       },
     },
   );
