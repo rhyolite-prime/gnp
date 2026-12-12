@@ -41,7 +41,7 @@ Although `/admin/reports` renders all 30 reports through a unified, clean report
 | **A. Financial & Ledger Time-Series** | `sales_revenue`, `payment_transactions`, `subscription_renewals`, `coupon_usage`, `affiliate_payout_reconciliation` | `stacked_bar`, `bar_line`, `donut`, `horizontal_bar` + currency ledger table | `NUMERIC(14,2)` aggregation in SQL (never `FLOAT`), `DATE_TRUNC('day'\|'month', paid_at)` bucketing, parallel window comparison (`[startDate - N days, startDate - 1 day]`) for `changePct`, composite indexes on `(paid_at, status)`. |
 | **B. Printable B2B Statutory Tax Invoice** | `partner_invoices` + `partner-invoice-email` | Custom printable A4 `INVOICE` sheet + `stacked_bar` + `donut` + `jsPDF` export | Deterministic invoice number (`INV-GNP-YYYY-NNNN`), seat count × contracted rate + overage line items, exact Ghana statutory tax formula (`totalDue = subtotal + vat(15%) + getflNhil(5%) - discount`), async SMTP HTML dispatch. |
 | **C. Conversion Funnels & Cohort Matrices** | `single_copy_paywall_funnel`, `subscriber_retention_cohorts`, `subscriber_demographics`, `plan_distribution` | `funnel`, `heatmap`, `stacked_bar`, `donut` | Conditional `COUNT(DISTINCT session_id) FILTER (WHERE stage = ...)` SQL funnel steps; self-joined monthly signup cohort CTE outputting `[monthOffset, cohortIndex, pct]` triples for Apache ECharts `heatmap`. |
-| **D. Content, OCR Pipeline & AI RAG Telemetry** | `newspaper_engagement`, `content_inventory`, `ingestion_jobs`, `multimedia_originals_performance`, `archive_rag_intelligence`, `institutional_archive_credits`, `games_engagement_retention` | Partner quota cards + `bar_line`, `area_line`, `horizontal_bar`, `donut` | Timestamped read/purchase joins (`reading_history` + `edition_sales_ledger`) instead of mutable row counters; `pgvector` similarity telemetry (`AVG(1 - (q <=> emb))`); institutional credit ledger running balances. |
+| **D. Content, OCR Pipeline & AI RAG Telemetry** | `newspaper_engagement`, `newspaper_edition_performance`, `content_inventory`, `multimedia_originals_performance`, `archive_rag_intelligence`, `institutional_archive_credits`, `games_engagement_retention` | Partner quota cards + `bar_line`, `area_line`, `horizontal_bar`, `donut`, `funnel` | Timestamped read/purchase joins (`reading_history` + `edition_sales_ledger`) instead of mutable row counters; `pgvector` similarity telemetry (`AVG(1 - (q <=> emb))`); institutional credit ledger running balances. |
 | **E. Multi-Channel Attribution & Push Telemetry** | `campaign_performance`, `affiliate_performance`, `push_notification_analytics` | `bar_line`, `horizontal_bar`, `donut` | Unified channel filter (`email \| sms \| push`); referral click-to-paid conversion join (`affiliate_referral_clicks` $\rightarrow$ `affiliate_commissions`); W3C VAPID broadcast delivery & click-through aggregation. |
 | **F. Point-in-Time Posture, Audit & SLA Reports** | `partner_engagement`, `partner_quota`, `partner_api_usage`, `admin_roles`, `api_key_audit`, `security_audit_logs`, `support_tickets_sla` | `stacked_bar`, `bar_line`, `horizontal_bar`, `donut` + badge tables | Live relational joins for current state (`admin_roles`, `partner_quota`, `api_key_audit`); PostgreSQL ordered-set aggregates (`PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY latency_ms)` and `PERCENTILE_CONT(0.50)` median reply minutes). |
 
@@ -178,7 +178,7 @@ Because `services/reports.ts` encapsulates **every single report behind its own 
 | Phase | Deliverables | Reports Unlocked |
 |---|---|---|
 | **Phase 0 — Foundation & Bug Fixes (Days 1–2)** | Land `ReportFilterDto`, `ReportResponseBuilder`, fix all 5 existing `gnp-api` bugs, run `ALTER TABLE` statements on `payments`, `user_subscriptions`, `ingestion_jobs`, `commercial_partner_api_keys`. | Unblocks all downstream phases + fixes live Partner Invoice email & totals immediately. |
-| **Phase 1 — Zero-New-Table Core Reports (Days 3–6)** | Implement all reports powered purely by **already existing tables** (`payments`, `users`, `user_profiles`, `countries`, `user_subscriptions`, `subscription_plans`, `publications`, `newspapers`, `magazines`, `articles`, `ingestion_jobs`, `commercial_partners`, `commercial_partner_sub_accounts`, `commercial_partner_api_logs`, `commercial_partner_api_keys`, `coupons`, `coupon_redemptions`, `affiliate_payouts`, `puzzles`, `puzzle_attempts`, `admin_users`, `roles`). | **17 endpoints live immediately:** `sales_revenue`, `revenue_by_publication`, `payment_transactions`, `partner_invoices`, `partner-invoice-email`, `subscriber_demographics`, `plan_distribution`, `newspaper_engagement`, `content_inventory`, `ingestion_jobs`, `partner_engagement`, `partner_quota`, `partner_api_usage`, `coupon_usage`, `affiliate_payout_reconciliation`, `games_engagement_retention`, `admin_roles`, `api_key_audit`. |
+| **Phase 1 — Zero-New-Table Core Reports (Days 3–6)** | Implement all reports powered purely by **already existing tables** (`payments`, `users`, `user_profiles`, `countries`, `user_subscriptions`, `subscription_plans`, `publications`, `newspapers`, `magazines`, `articles`, `commercial_partners`, `commercial_partner_sub_accounts`, `commercial_partner_api_logs`, `commercial_partner_api_keys`, `coupons`, `coupon_redemptions`, `affiliate_payouts`, `puzzles`, `puzzle_attempts`, `admin_users`, `roles`). | **Core endpoints live immediately:** `sales_revenue`, `revenue_by_publication`, `payment_transactions`, `partner_invoices`, `partner-invoice-email`, `subscriber_demographics`, `plan_distribution`, `newspaper_engagement`, `newspaper_edition_performance`, `content_inventory`, `partner_engagement`, `partner_quota`, `partner_api_usage`, `coupon_usage`, `affiliate_payout_reconciliation`, `games_engagement_retention`, `admin_roles`, `api_key_audit`. |
 | **Phase 2 — Lifecycle, Funnel & Attribution Tables (Days 7–10)** | Create & instrument `subscription_lifecycle_events`, `edition_sales_ledger`, `campaign_recipient_events`, `affiliate_referral_clicks` hooks inside `PaymentService`, `SubscriptionService`, `CampaignService`, `AffiliateService`. | **7 endpoints live:** `subscription_renewals`, `subscription_expiry_renewals`, `subscriber_account_status`, `single_copy_paywall_funnel`, `subscriber_retention_cohorts`, `campaign_performance`, `affiliate_performance`. |
 | **Phase 3 — Push, Multimedia, Archives & Governance Tables (Days 11–14)** | Create & instrument `web_push_subscriptions`, `push_broadcasts`, `audios`, `media_playback_events`, `archive_search_and_rag_logs`, `institutional_archive_accounts`, `archive_credit_transactions`, `security_audit_logs`, `support_tickets`. | **7 endpoints live:** `push_notification_analytics` (+ Push Studio `/api/v1/push/*`), `multimedia_originals_performance`, `archive_rag_intelligence`, `institutional_archive_credits`, `security_audit_logs`, `support_tickets_sla`. |
 | **Phase 4 — Performance Hardening & Caching (Days 15–16)** | Enable composite indexes, Redis 120s query cache, and midnight cron writing to `daily_platform_kpi_snapshots`. | Sub-50ms p95 across 1-year date windows. |
@@ -857,26 +857,18 @@ interface PartnerQuotaSummary {
 
 ---
 
-### Endpoint 3.3 — Ingestion Job Logs
-- **Method & URL:** `POST /api/v1/reports/ingestion-jobs`
-- **Frontend Caller:** `generateIngestionJobLogsReport(dto)`
-- **PostgreSQL Tables:** `ingestion_jobs`, `ingestion_artifacts`
-- **Request Params:** `{ "startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD", "status": "active" | "inactive" | "pending" }`
-- **Response `result` Payload:**
-  - `summary`: `jobsCompleted30d` (`number`), `pipelineSuccessPct` (`percent`), `avgProcessingSec` (`number`), `avgOcrConfidence` (`percent`)
-  - `charts`: `ingestion_latency_trend` (`bar_line`, `span: "full"`)
-  - `rows[]` schema:
-    ```json
-    {
-      "jobId": "ING-2026-0894",
-      "edition": "Daily Graphic — 22 Oct 2026",
-      "pages": 48,
-      "articlesExtracted": 168,
-      "durationSec": 79,
-      "completedAt": "2026-10-22 04:42",
-      "status": "Active"
-    }
-    ```
+### Endpoint 3.3 — Newspaper Edition Performance
+- **Method & URL:** `POST /api/v1/reports/edition-performance`
+- **Frontend Caller:** `generateNewspaperEditionPerformanceReport(dto)`
+- **Request body:** `{ "startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD", "newspaperIds": ["<newspapers.id>", ...] }`
+- **Response envelope:** Standard API envelope from §2.1; the frontend renders the `result` object.
+- **Response `result` fields:**
+  - `endpoint`: `/api/v1/reports/edition-performance`
+  - `summary[]`: `{ key, label, value, format, changePct }`; keys include `totalEditions`, `editionReads`, `uniqueReaders`, and `avgReadMinutes`.
+  - `charts[]`: renderer-compatible chart objects: `daily_reads_trend` (`bar_line`), `reads_by_publication` and `top_editions` (`horizontal_bar`), `device_split_donut` (`donut`), `reading_depth_funnel` (`funnel`), `session_duration_bar` and `page_views_per_session` (`bar`), and `page_views_by_page` (`area_line`).
+  - `columns[]`: table definitions with `key`, `label`, optional `format` and `align`.
+  - `rows[]`: `{ publication, editionDate, editionNumber, editionPages, sessions, uniqueReaders, pageViews, avgReadMin, completionPct }`; every row property must correspond to a column key.
+- Percentage values are numeric percentage points (for example, `46.5`, not `0.465`).
 
 ---
 
@@ -1333,7 +1325,7 @@ Rendered directly inside `/admin/push-notifications` (`fetchPushDashboard()` in 
 | 12 | Users *(New)* | `subscriber_retention_cohorts` | `POST /api/v1/reports/subscriber-retention-cohorts` | `startDate`, `endDate`, `planId` | Phase 2 |
 | 13 | Content | `newspaper_engagement` | `POST /api/v1/reports/newspaper-engagement` | `startDate`, `endDate` | Phase 1 |
 | 14 | Content | `content_inventory` | `POST /api/v1/reports/content-inventory` | `status` | Phase 1 |
-| 15 | Content | `ingestion_jobs` | `POST /api/v1/reports/ingestion-jobs` | `startDate`, `endDate`, `status` | Phase 1 |
+| 15 | Content | `newspaper_edition_performance` | `POST /api/v1/reports/edition-performance` | `startDate`, `endDate`, `newspaperIds` | Phase 1 |
 | 16 | Content *(New)* | `multimedia_originals_performance` | `POST /api/v1/reports/multimedia-originals-performance` | `startDate`, `endDate` | Phase 3 |
 | 17 | Partners *(Lookup)* | `commercial_partners` | `GET /api/v1/commercial-partners` | `pageNo`, `pageSize` | Phase 1 (Existing) |
 | 18 | Partners | `partner_engagement` | `POST /api/v1/reports/partner-engagement` | `startDate`, `endDate` | Phase 1 |

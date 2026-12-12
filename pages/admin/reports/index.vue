@@ -107,6 +107,19 @@
                 </div>
               </div>
 
+              <!-- Newspaper edition selector for edition performance -->
+              <div v-if="selectedReport.parameters.includes('newspapers')">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Newspapers / Editions</label>
+                <select v-model="params.newspaperIds" multiple :disabled="isLoadingNewspapers" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm p-2 border bg-white min-h-36 disabled:cursor-not-allowed disabled:opacity-60">
+                  <option v-for="newspaper in newspaperList" :key="newspaper.id" :value="newspaper.id">
+                    {{ newspaper.publicationName || newspaper.title || 'Newspaper' }}{{ newspaper.publicationDate ? ` · ${newspaper.publicationDate}` : '' }}{{ newspaper.editionNumber ? ` · Edition ${newspaper.editionNumber}` : '' }}
+                  </option>
+                </select>
+                <p v-if="isLoadingNewspapers" class="mt-1 text-xs text-gray-500">Loading newspapers…</p>
+                <p v-else-if="!newspaperList.length" class="mt-1 text-xs text-amber-700">No newspapers or editions are available.</p>
+                <p v-else class="mt-1 text-xs text-gray-500">Select one or more editions (Ctrl/Cmd-click for multiple).</p>
+              </div>
+
               <!-- Status Dropdown -->
               <div v-if="selectedReport.parameters.includes('status')">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
@@ -515,6 +528,7 @@ const params = reactive({
   planId: 'all',
   channel: 'all',
   partnerId: 'p-mtn-001',
+  newspaperIds: [] as string[],
 });
 
 const selectedGroup = ref<ReportGroup | null>(null);
@@ -533,6 +547,8 @@ const activeReportData = ref<any>(null);
 const isSendingInvoice = ref(false);
 const subscriptionPlans = ref<SubscriptionPlan[]>([]);
 const isLoadingPlans = ref(false);
+const newspaperList = ref<any[]>([]);
+const isLoadingNewspapers = ref(false);
 const accountStatusPageNo = ref(1);
 const accountStatusPageSize = ref(5);
 
@@ -559,6 +575,29 @@ const getAllSubscriptionPlans = async () => {
     subscriptionPlans.value = [];
   } finally {
     isLoadingPlans.value = false;
+  }
+};
+
+const getAllNewspapers = async () => {
+  isLoadingNewspapers.value = true;
+  try {
+    const pageSize = 100;
+    const firstPage = await getNewsPaperPublications({ pageNo: 1, pageSize });
+    const totalPages = Math.max(1, Number(firstPage?.totalPages) || 1);
+    const otherPages = await Promise.all(
+      Array.from({ length: totalPages - 1 }, (_, index) =>
+        getNewsPaperPublications({ pageNo: index + 2, pageSize }),
+      ),
+    );
+    newspaperList.value = [
+      ...(Array.isArray(firstPage?.data) ? firstPage.data : []),
+      ...otherPages.flatMap((page) => Array.isArray(page?.data) ? page.data : []),
+    ];
+  } catch (error) {
+    console.error('Unable to load newspapers for edition performance report:', error);
+    newspaperList.value = [];
+  } finally {
+    isLoadingNewspapers.value = false;
   }
 };
 
@@ -594,6 +633,7 @@ const resetParams = () => {
   params.channel = 'all';
   accountStatusPageNo.value = 1;
   params.partnerId = partnerList.value[0]?.id || 'p-mtn-001';
+  params.newspaperIds = [];
   addReportBreakdown.value = true;
   activeAccountStatusRequest.value = null;
   invoiceGenerated.value = false;
@@ -670,6 +710,13 @@ const buildReportTitle = (report: ReportParameter, p: typeof params) => {
     filters.push(`Channel: ${channelLabels[p.channel] || p.channel}`);
   }
 
+  if (hasParameter('newspapers')) {
+    const selectedNames = newspaperList.value
+      .filter((newspaper) => p.newspaperIds.includes(newspaper.id))
+      .map((newspaper) => newspaper.publicationName || newspaper.title || newspaper.id);
+    filters.push(`Newspapers: ${selectedNames.length ? selectedNames.join(', ') : 'None selected'}`);
+  }
+
   if (report.id === 'subscriber_account_status') {
     filters.push(`Breakdown: ${addReportBreakdown.value ? 'Included' : 'Not included'}`);
   }
@@ -713,11 +760,53 @@ const reportHandlers: Record<string, (p: typeof params) => Promise<any>> = {
   // 3. Content & Newspaper
   newspaper_engagement: (p) => generateNewspaperEngagementReport({ startDate: p.startDate, endDate: p.endDate }),
   content_inventory: (p) => generateContentInventoryReport({ status: p.status !== 'all' ? p.status : undefined }),
-  ingestion_jobs: (p) => generateIngestionJobLogsReport({ startDate: p.startDate, endDate: p.endDate, status: p.status !== 'all' ? p.status : undefined }),
+  newspaper_edition_performance: (p) => generateNewspaperEditionPerformanceReport({
+    startDate: p.startDate,
+    endDate: p.endDate,
+    newspaperIds: p.newspaperIds,
+  }),
   multimedia_originals_performance: (p) => generateMultimediaOriginalsReport({ startDate: p.startDate, endDate: p.endDate }),
 
   // 4. Commercial Partner (B2B)
   partner_engagement: (p) => generatePartnerEngagementReport({ startDate: p.startDate, endDate: p.endDate }),
+  commercial_partner_directory: async () => {
+    const pageSize = 100;
+    const firstPage = await getCommercialPartners({ pageNo: 1, pageSize });
+    const totalPages = Math.max(1, Number(firstPage?.totalPages) || 1);
+    const otherPages = await Promise.all(
+      Array.from({ length: totalPages - 1 }, (_, index) =>
+        getCommercialPartners({ pageNo: index + 2, pageSize }),
+      ),
+    );
+    const partners = [
+      ...(Array.isArray(firstPage?.data) ? firstPage.data : []),
+      ...otherPages.flatMap((page) => Array.isArray(page?.data) ? page.data : []),
+    ];
+
+    return {
+      endpoint: '/api/v1/admin/get-all-partners',
+      summary: [
+        { key: 'totalPartners', label: 'Total Partners', value: Number(firstPage?.totalCount) || partners.length, format: 'number' },
+        { key: 'activePartners', label: 'Active Partners', value: partners.filter((partner) => String(partner.status).toLowerCase() === 'active').length, format: 'number' },
+        { key: 'totalSubscriberQuota', label: 'Total Subscriber Quota', value: partners.reduce((total, partner) => total + (Number(partner.subscriberQuota) || 0), 0), format: 'number' },
+      ],
+      charts: [],
+      columns: [
+        { key: 'partnerIdentifier', label: 'Partner ID' },
+        { key: 'name', label: 'Partner Name' },
+        { key: 'accountType', label: 'Account Type' },
+        { key: 'contactName', label: 'Contact Name' },
+        { key: 'contactEmail', label: 'Contact Email' },
+        { key: 'contactPhone', label: 'Contact Phone' },
+        { key: 'defaultSubscriptionPlanName', label: 'Subscription Plan' },
+        { key: 'subscriberQuota', label: 'Subscriber Quota', align: 'right', format: 'number' },
+        { key: 'remainingQuota', label: 'Remaining Quota', align: 'right', format: 'number' },
+        { key: 'status', label: 'Status', format: 'badge' },
+        { key: 'createdAt', label: 'Created At' },
+      ],
+      rows: partners,
+    };
+  },
   partner_quota: () => generatePartnerQuotaReport(),
   partner_api_usage: (p) => generatePartnerApiUsageReport({ startDate: p.startDate, endDate: p.endDate }),
 
@@ -747,10 +836,14 @@ const generateReport = async () => {
 
   const reportId = selectedReport.value.id;
   if (
-    ['subscriber_account_status', 'plan_distribution'].includes(reportId) &&
+    ['subscriber_account_status', 'plan_distribution', 'newspaper_edition_performance'].includes(reportId) &&
     (!params.startDate || !params.endDate || params.startDate > params.endDate)
   ) {
     $toast?.error?.('Choose a valid start and end date for the report.');
+    return;
+  }
+  if (reportId === 'newspaper_edition_performance' && !params.newspaperIds.length) {
+    $toast?.error?.('Select at least one newspaper edition for the report.');
     return;
   }
   const handler = reportHandlers[reportId] || ((p: typeof params) => runReportById(reportId, p));
@@ -942,7 +1035,7 @@ const handleEmail = async () => {
 };
 
 onMounted(async () => {
-  await Promise.all([getAllPartners(), getAllSubscriptionPlans()]);
+  await Promise.all([getAllPartners(), getAllSubscriptionPlans(), getAllNewspapers()]);
 });
 </script>
 

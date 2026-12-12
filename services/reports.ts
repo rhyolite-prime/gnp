@@ -1,5 +1,5 @@
 import type { BaseApiResponse } from '~/models';
-import type { NewspaperEngagementReport, PartnerInvoiceReport, PartnerSubscriberEngagementReport, PlanDistributionReport, SubscriberAccountStatusReport, SubscriberAccountStatusTablePage, SubscriberRetentionCohortsReport } from '~/models/reports';
+import type { NewspaperEditionPerformanceReport, NewspaperEngagementReport, PartnerInvoiceReport, PartnerSubscriberEngagementReport, PlanDistributionReport, SubscriberAccountStatusReport, SubscriberAccountStatusTablePage, SubscriberRetentionCohortsReport } from '~/models/reports';
 import { getMockReportData, MOCK_PARTNERS_LIST } from '~/mocks/reports/index.js';
 
 export interface ReportFilterDto {
@@ -7,6 +7,7 @@ export interface ReportFilterDto {
   endDate?: string;
   partnerId?: string | null;
   publicationId?: string;
+  newspaperIds?: string[];
   status?: string;
   plan?: string;
   /** Subscription plan listing ID, used by subscriber account status, distribution, and retention reports. */
@@ -164,7 +165,26 @@ export const generateNewspaperEngagementReport = async (dto: ReportFilterDto): P
   return response.result;
 };
 export const generateContentInventoryReport = async (dto: ReportFilterDto) => getMockReportData('content_inventory', dto);
-export const generateIngestionJobLogsReport = async (dto: ReportFilterDto) => getMockReportData('ingestion_jobs', dto);
+export const generateNewspaperEditionPerformanceReport = async (dto: ReportFilterDto): Promise<NewspaperEditionPerformanceReport> => {
+  const response = await gnpAdminUserHttpClient<BaseApiResponse<NewspaperEditionPerformanceReport>>(
+    'reports/edition-performance',
+    '',
+    {
+      method: 'post',
+      body: {
+        startDate: dto.startDate,
+        endDate: dto.endDate,
+        newspaperIds: dto.newspaperIds ?? [],
+      },
+    },
+  );
+
+  if (!response?.success || !response.result) {
+    throw new Error(response?.message || 'Unable to generate newspaper edition performance report');
+  }
+
+  return response.result;
+};
 export const generateMultimediaOriginalsReport = async (dto: ReportFilterDto) => getMockReportData('multimedia_originals_performance', dto);
 
 // 4. Commercial Partner (B2B)

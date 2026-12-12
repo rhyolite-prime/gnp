@@ -48,7 +48,7 @@ export const MOCK_REPORT_GROUPS = [
     reports: [
       { id: 'newspaper_engagement', name: 'Newspaper Engagement & Sales', description: 'Metrics on individual publications views and sales.', parameters: ['dateRange'] },
       { id: 'content_inventory', name: 'Content Inventory Status', description: 'Overview of the newspaper catalog (Archived, Published, etc).', parameters: ['status'] },
-      { id: 'ingestion_jobs', name: 'Ingestion Job Logs', description: 'Track the status of daily newspaper uploads.', parameters: ['dateRange', 'status'] },
+      { id: 'newspaper_edition_performance', name: 'Newspaper Edition Performance', description: 'Analyze edition reads, readership, completion, and session behavior for selected newspapers.', parameters: ['dateRange', 'newspapers'] },
       { id: 'multimedia_originals_performance', name: 'Multimedia & Originals Performance', description: 'Video documentaries, podcasts, audio briefings, and Originals longform.', parameters: ['dateRange'] },
     ],
   },
@@ -58,6 +58,7 @@ export const MOCK_REPORT_GROUPS = [
     description: 'Insights into partner engagement, API usage, and member quotas.',
     reports: [
       { id: 'partner_engagement', name: 'Partner Subscriber Engagement', description: 'Granular insights into reads and active sessions per partner.', parameters: ['dateRange'] },
+      { id: 'commercial_partner_directory', name: 'Commercial Partner Directory', description: 'Browse partner organizations, contacts, subscription plans, and seat allocations.', parameters: [] },
       { id: 'partner_quota', name: 'Partner Quota & Usage', description: 'Tracking of assigned quotas vs remaining allocations.', parameters: [] },
       { id: 'partner_api_usage', name: 'Partner API Usage Stats', description: 'Metrics on API requests, latency, and success rates.', parameters: ['dateRange'] },
     ],
