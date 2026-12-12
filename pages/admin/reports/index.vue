@@ -128,6 +128,9 @@
                 />
                 <p v-if="isLoadingNewspapers" class="mt-1 text-xs text-gray-500">Loading newspapers…</p>
                 <p v-else-if="!newspaperList.length" class="mt-1 text-xs text-amber-700">No newspapers or editions are available.</p>
+                <p v-else-if="newspaperOptionTotalCount > newspaperList.length" class="mt-1 text-xs text-gray-500">
+                  Showing the first {{ newspaperList.length }} of {{ newspaperOptionTotalCount }} options. Leave empty to include all newspapers and editions.
+                </p>
                 <p v-else class="mt-1 text-xs text-gray-500">Leave empty to include all newspapers and editions.</p>
               </div>
 
@@ -561,6 +564,8 @@ const isSendingInvoice = ref(false);
 const subscriptionPlans = ref<SubscriptionPlan[]>([]);
 const isLoadingPlans = ref(false);
 const newspaperList = ref<any[]>([]);
+const newspaperOptionTotalCount = ref(0);
+const newspaperOptionsLoaded = ref(false);
 const isLoadingNewspapers = ref(false);
 const accountStatusPageNo = ref(1);
 const accountStatusPageSize = ref(5);
@@ -605,23 +610,20 @@ const getAllSubscriptionPlans = async () => {
 };
 
 const getAllNewspapers = async () => {
+  if (newspaperOptionsLoaded.value || isLoadingNewspapers.value) return;
+
   isLoadingNewspapers.value = true;
   try {
-    const pageSize = 100;
-    const firstPage = await getNewsPaperPublications({ pageNo: 1, pageSize });
-    const totalPages = Math.max(1, Number(firstPage?.totalPages) || 1);
-    const otherPages = await Promise.all(
-      Array.from({ length: totalPages - 1 }, (_, index) =>
-        getNewsPaperPublications({ pageNo: index + 2, pageSize }),
-      ),
-    );
-    newspaperList.value = [
-      ...(Array.isArray(firstPage?.data) ? firstPage.data : []),
-      ...otherPages.flatMap((page) => Array.isArray(page?.data) ? page.data : []),
-    ];
+    // This is an optional filter. Load it only when needed and request a generous
+    // first page instead of fanning out one request per API page on every visit.
+    const result = await getNewsPaperPublications({ pageNo: 1, pageSize: 1000 });
+    newspaperList.value = Array.isArray(result?.data) ? result.data : [];
+    newspaperOptionTotalCount.value = Number(result?.totalCount) || newspaperList.value.length;
+    newspaperOptionsLoaded.value = true;
   } catch (error) {
     console.error('Unable to load newspapers for edition performance report:', error);
     newspaperList.value = [];
+    newspaperOptionTotalCount.value = 0;
   } finally {
     isLoadingNewspapers.value = false;
   }
@@ -643,6 +645,9 @@ watch(selectedReport, (report) => {
   addReportBreakdown.value = true;
   if (report?.id === 'subscriber_account_status') {
     params.partnerId = 'all';
+  }
+  if (report?.parameters.includes('newspapers')) {
+    void getAllNewspapers();
   }
 });
 
@@ -1050,7 +1055,7 @@ const handleEmail = async () => {
 };
 
 onMounted(async () => {
-  await Promise.all([getAllPartners(), getAllSubscriptionPlans(), getAllNewspapers()]);
+  await Promise.all([getAllPartners(), getAllSubscriptionPlans()]);
 });
 </script>
 
