@@ -103,6 +103,28 @@ export interface ReportPagination {
   totalPages: number;
 }
 
+/** `result` shape for POST /api/v1/reports/partner-engagement. */
+export interface PartnerSubscriberEngagementReport {
+  endpoint: string;
+  summary: Array<{
+    key: string;
+    label: string;
+    value: number;
+    format: 'number' | 'percent';
+    changePct?: number;
+  }>;
+  charts: Array<Record<string, any>>;
+  columns: ReportTableColumn[];
+  rows: Array<{
+    partnerName: string;
+    enrolledSeats: number;
+    monthlyActiveReaders: number;
+    editionReads: number;
+    topPublication: string;
+    status: string;
+  }>;
+}
+
 /** `result` shape for POST /api/v1/reports/plan-distribution. */
 export interface PlanDistributionReport {
   summary: Array<{

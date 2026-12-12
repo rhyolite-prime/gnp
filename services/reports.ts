@@ -1,5 +1,5 @@
 import type { BaseApiResponse } from '~/models';
-import type { PartnerInvoiceReport, PlanDistributionReport, SubscriberAccountStatusReport, SubscriberAccountStatusTablePage, SubscriberRetentionCohortsReport } from '~/models/reports';
+import type { PartnerInvoiceReport, PartnerSubscriberEngagementReport, PlanDistributionReport, SubscriberAccountStatusReport, SubscriberAccountStatusTablePage, SubscriberRetentionCohortsReport } from '~/models/reports';
 import { getMockReportData, MOCK_PARTNERS_LIST } from '~/mocks/reports/index.js';
 
 export interface ReportFilterDto {
@@ -150,7 +150,25 @@ export const generateIngestionJobLogsReport = async (dto: ReportFilterDto) => ge
 export const generateMultimediaOriginalsReport = async (dto: ReportFilterDto) => getMockReportData('multimedia_originals_performance', dto);
 
 // 4. Commercial Partner (B2B)
-export const generatePartnerEngagementReport = async (dto: ReportFilterDto) => getMockReportData('partner_engagement', dto);
+export const generatePartnerEngagementReport = async (dto: ReportFilterDto): Promise<PartnerSubscriberEngagementReport> => {
+  const response = await gnpAdminUserHttpClient<BaseApiResponse<PartnerSubscriberEngagementReport>>(
+    'reports/partner-engagement',
+    '',
+    {
+      method: 'post',
+      body: {
+        startDate: dto.startDate,
+        endDate: dto.endDate,
+      },
+    },
+  );
+
+  if (!response?.success || !response.result) {
+    throw new Error(response?.message || 'Unable to generate partner subscriber engagement report');
+  }
+
+  return response.result;
+};
 export const generatePartnerQuotaReport = async () => getMockReportData('partner_quota', {});
 export const generatePartnerApiUsageReport = async (dto: ReportFilterDto) => getMockReportData('partner_api_usage', dto);
 
