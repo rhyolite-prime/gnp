@@ -179,6 +179,28 @@ export interface CommercialPartnerDirectoryReport {
   data?: Array<Record<string, any>>;
 }
 
+/** `result` shape for POST /api/v1/reports/partner-quota. */
+export interface PartnerQuotaReport {
+  endpoint: string;
+  summary: Array<{
+    key: string;
+    label: string;
+    value: number;
+    format: 'number' | 'percent' | 'currency';
+    changePct?: number;
+  }>;
+  charts: Array<Record<string, any>>;
+  columns: ReportTableColumn[];
+  rows: Array<{
+    partnerName: string;
+    assignedQuota: number;
+    enrolledSeats: number;
+    remainingSeats: number;
+    utilizationPct: number;
+    status: string;
+  }>;
+}
+
 /** `result` shape for POST /api/v1/reports/partner-engagement. */
 export interface PartnerSubscriberEngagementReport {
   endpoint: string;

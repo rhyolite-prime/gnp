@@ -1,5 +1,5 @@
 import type { BaseApiResponse } from '~/models';
-import type { CommercialPartnerDirectoryReport, NewspaperEditionPerformanceReport, NewspaperEngagementReport, PartnerInvoiceReport, PartnerSubscriberEngagementReport, PlanDistributionReport, SubscriberAccountStatusReport, SubscriberAccountStatusTablePage, SubscriberRetentionCohortsReport } from '~/models/reports';
+import type { CommercialPartnerDirectoryReport, NewspaperEditionPerformanceReport, NewspaperEngagementReport, PartnerInvoiceReport, PartnerQuotaReport, PartnerSubscriberEngagementReport, PlanDistributionReport, SubscriberAccountStatusReport, SubscriberAccountStatusTablePage, SubscriberRetentionCohortsReport } from '~/models/reports';
 import { getMockReportData, MOCK_PARTNERS_LIST } from '~/mocks/reports/index.js';
 
 export interface ReportFilterDto {
@@ -227,7 +227,22 @@ export const generatePartnerEngagementReport = async (dto: ReportFilterDto): Pro
 
   return response.result;
 };
-export const generatePartnerQuotaReport = async () => getMockReportData('partner_quota', {});
+export const generatePartnerQuotaReport = async (): Promise<PartnerQuotaReport> => {
+  const response = await gnpAdminUserHttpClient<BaseApiResponse<PartnerQuotaReport>>(
+    'reports/partner-quota',
+    '',
+    {
+      method: 'post',
+      body: {},
+    },
+  );
+
+  if (!response?.success || !response.result) {
+    throw new Error(response?.message || 'Unable to generate partner quota and usage report');
+  }
+
+  return response.result;
+};
 export const generatePartnerApiUsageReport = async (dto: ReportFilterDto) => getMockReportData('partner_api_usage', dto);
 
 // 5. Marketing & Campaigns
