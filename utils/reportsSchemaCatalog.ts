@@ -269,12 +269,12 @@ export const REPORT_GROUPS: ReportGroupDefinition[] = [
         endpoint: '/api/v1/reports/content-inventory',
       },
       {
-        id: 'ingestion_jobs',
+        id: 'newspaper_edition_performance',
         groupId: 'content',
-        name: 'Ingestion & OCR Pipeline Logs',
-        description: 'Operational health of daily edition uploads (`ingestion_jobs`), OCR page extraction latency, completion rates, and failed job diagnostics.',
-        parameters: ['dateRange', 'status', 'publication'],
-        endpoint: '/api/v1/reports/ingestion-jobs',
+        name: 'Newspaper Edition Performance',
+        description: 'Edition-level reads, unique readership, reading depth, session behavior, and page-view performance for selected newspapers.',
+        parameters: ['dateRange', 'newspapers'],
+        endpoint: '/api/v1/reports/edition-performance',
       },
       {
         id: 'multimedia_originals_performance',
@@ -330,6 +330,14 @@ export const REPORT_GROUPS: ReportGroupDefinition[] = [
         description: 'Granular insights into partner member reads (`publication_reads`), session durations (`user_sessions`), active reader penetration, and top titles.',
         parameters: ['partner', 'dateRange'],
         endpoint: '/api/v1/reports/partner-engagement',
+      },
+      {
+        id: 'commercial_partner_directory',
+        groupId: 'partners',
+        name: 'Commercial Partner Directory',
+        description: 'Browse partner organizations, contacts, subscription plans, and seat allocations.',
+        parameters: [],
+        endpoint: '/api/v1/admin/get-all-partners',
       },
       {
         id: 'partner_quota',

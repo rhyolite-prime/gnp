@@ -5,6 +5,7 @@ export type ReportParameterKey =
   | 'status'
   | 'channel'
   | 'publication'
+  | 'newspapers'
   | 'granularity';
 
 export type ReportGranularity = 'day' | 'week' | 'month';
@@ -20,6 +21,7 @@ export interface ReportRequestDto {
   endDate?: string;
   partnerId?: string | null;
   publicationId?: string;
+  newspaperIds?: string[];
   plan?: string;
   planId?: string | null;
   status?: string;
@@ -130,6 +132,31 @@ export interface NewspaperEngagementReport {
     name: string;
     enrolled: number;
     quota: number;
+  }>;
+}
+
+/** `result` shape for POST /api/v1/reports/edition-performance. */
+export interface NewspaperEditionPerformanceReport {
+  endpoint: string;
+  summary: Array<{
+    key: string;
+    label: string;
+    value: number;
+    format: 'number' | 'percent' | 'currency';
+    changePct?: number;
+  }>;
+  charts: Array<Record<string, any>>;
+  columns: ReportTableColumn[];
+  rows: Array<{
+    publication: string;
+    editionDate: string;
+    editionNumber: string;
+    editionPages: number;
+    sessions: number;
+    uniqueReaders: number;
+    pageViews: number;
+    avgReadMin: number;
+    completionPct: number;
   }>;
 }
 
