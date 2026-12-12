@@ -1,5 +1,5 @@
 import type { BaseApiResponse } from '~/models';
-import type { PartnerInvoiceReport, PartnerSubscriberEngagementReport, PlanDistributionReport, SubscriberAccountStatusReport, SubscriberAccountStatusTablePage, SubscriberRetentionCohortsReport } from '~/models/reports';
+import type { NewspaperEngagementReport, PartnerInvoiceReport, PartnerSubscriberEngagementReport, PlanDistributionReport, SubscriberAccountStatusReport, SubscriberAccountStatusTablePage, SubscriberRetentionCohortsReport } from '~/models/reports';
 import { getMockReportData, MOCK_PARTNERS_LIST } from '~/mocks/reports/index.js';
 
 export interface ReportFilterDto {
@@ -144,7 +144,25 @@ export const generateSubscriberRetentionReport = async (dto: ReportFilterDto): P
 };
 
 // 3. Content & Newspaper
-export const generateNewspaperEngagementReport = async (dto: ReportFilterDto) => getMockReportData('newspaper_engagement', dto);
+export const generateNewspaperEngagementReport = async (dto: ReportFilterDto): Promise<NewspaperEngagementReport> => {
+  const response = await gnpAdminUserHttpClient<BaseApiResponse<NewspaperEngagementReport>>(
+    'reports/newspaper-engagement',
+    '',
+    {
+      method: 'post',
+      body: {
+        startDate: dto.startDate,
+        endDate: dto.endDate,
+      },
+    },
+  );
+
+  if (!response?.success || !response.result) {
+    throw new Error(response?.message || 'Unable to generate newspaper engagement and sales report');
+  }
+
+  return response.result;
+};
 export const generateContentInventoryReport = async (dto: ReportFilterDto) => getMockReportData('content_inventory', dto);
 export const generateIngestionJobLogsReport = async (dto: ReportFilterDto) => getMockReportData('ingestion_jobs', dto);
 export const generateMultimediaOriginalsReport = async (dto: ReportFilterDto) => getMockReportData('multimedia_originals_performance', dto);

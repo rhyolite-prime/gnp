@@ -103,6 +103,36 @@ export interface ReportPagination {
   totalPages: number;
 }
 
+/** `result` shape for POST /api/v1/reports/newspaper-engagement. */
+export interface NewspaperEngagementReport {
+  endpoint: string;
+  summary: Array<{
+    key: string;
+    label: string;
+    value: number;
+    format: 'number' | 'percent' | 'currency';
+    changePct?: number;
+  }>;
+  charts: Array<Record<string, any>>;
+  columns: ReportTableColumn[];
+  rows: Array<{
+    publication: string;
+    editionsPublished: number;
+    sessions: number;
+    uniqueReaders: number;
+    totalViews: number;
+    avgReadMin: number;
+    completionPct: number;
+    copiesSold: number;
+    revenueGhs: number;
+  }>;
+  partners: Array<{
+    name: string;
+    enrolled: number;
+    quota: number;
+  }>;
+}
+
 /** `result` shape for POST /api/v1/reports/partner-engagement. */
 export interface PartnerSubscriberEngagementReport {
   endpoint: string;
