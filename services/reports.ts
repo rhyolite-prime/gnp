@@ -1,5 +1,5 @@
 import type { BaseApiResponse } from '~/models';
-import type { CommercialPartnerDirectoryReport, NewspaperEditionPerformanceReport, NewspaperEngagementReport, PartnerInvoiceReport, PartnerQuotaReport, PartnerSubscriberEngagementReport, PlanDistributionReport, SubscriberAccountStatusReport, SubscriberAccountStatusTablePage, SubscriberRetentionCohortsReport } from '~/models/reports';
+import type { CommercialPartnerDirectoryReport, NewspaperEditionPerformanceReport, NewspaperEngagementReport, PartnerApiUsageReport, PartnerInvoiceReport, PartnerQuotaReport, PartnerSubscriberEngagementReport, PlanDistributionReport, SubscriberAccountStatusReport, SubscriberAccountStatusTablePage, SubscriberRetentionCohortsReport } from '~/models/reports';
 import { getMockReportData, MOCK_PARTNERS_LIST } from '~/mocks/reports/index.js';
 
 export interface ReportFilterDto {
@@ -243,7 +243,26 @@ export const generatePartnerQuotaReport = async (): Promise<PartnerQuotaReport> 
 
   return response.result;
 };
-export const generatePartnerApiUsageReport = async (dto: ReportFilterDto) => getMockReportData('partner_api_usage', dto);
+export const generatePartnerApiUsageReport = async (dto: ReportFilterDto): Promise<PartnerApiUsageReport> => {
+  const response = await gnpAdminUserHttpClient<BaseApiResponse<PartnerApiUsageReport>>(
+    'reports/partner-api-usage',
+    '',
+    {
+      method: 'post',
+      body: {
+        partnerId: dto.partnerId ?? null,
+        startDate: dto.startDate,
+        endDate: dto.endDate,
+      },
+    },
+  );
+
+  if (!response?.success || !response.result) {
+    throw new Error(response?.message || 'Unable to generate partner API usage report');
+  }
+
+  return response.result;
+};
 
 // 5. Marketing & Campaigns
 export const generateCampaignPerformanceReport = async (dto: ReportFilterDto) => getMockReportData('campaign_performance', dto);

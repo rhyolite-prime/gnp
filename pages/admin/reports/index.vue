@@ -77,7 +77,7 @@
               <div v-if="selectedReport.parameters.includes('partner')">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Select Partner</label>
                 <select v-model="params.partnerId" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm p-2 border bg-white">
-                  <option v-if="selectedReport.id === 'subscriber_account_status'" value="all">All Partners</option>
+                  <option v-if="['subscriber_account_status', 'partner_api_usage'].includes(selectedReport.id)" value="all">All Partners</option>
                   <option v-else value="" disabled>Choose a partner...</option>
                   <option v-for="partner in partnerList" :key="partner.id" :value="partner.id">
                     {{ partner.name }}
@@ -643,7 +643,7 @@ watch(selectedReport, (report) => {
   activeAccountStatusRequest.value = null;
   accountStatusPageNo.value = 1;
   addReportBreakdown.value = true;
-  if (report?.id === 'subscriber_account_status') {
+  if (['subscriber_account_status', 'partner_api_usage'].includes(report?.id || '')) {
     params.partnerId = 'all';
   }
   if (report?.parameters.includes('newspapers')) {
@@ -805,7 +805,11 @@ const reportHandlers: Record<string, (p: typeof params) => Promise<any>> = {
     pageSize: accountStatusPageSize.value,
   }),
   partner_quota: () => generatePartnerQuotaReport(),
-  partner_api_usage: (p) => generatePartnerApiUsageReport({ startDate: p.startDate, endDate: p.endDate }),
+  partner_api_usage: (p) => generatePartnerApiUsageReport({
+    partnerId: p.partnerId !== 'all' ? p.partnerId : null,
+    startDate: p.startDate,
+    endDate: p.endDate,
+  }),
 
   // 5. Marketing & Campaigns
   campaign_performance: (p) => generateCampaignPerformanceReport({ startDate: p.startDate, endDate: p.endDate, channel: p.channel !== 'all' ? p.channel : undefined }),

@@ -201,6 +201,28 @@ export interface PartnerQuotaReport {
   }>;
 }
 
+/** `result` shape for POST /api/v1/reports/partner-api-usage. */
+export interface PartnerApiUsageReport {
+  endpoint: string;
+  summary: Array<{
+    key: string;
+    label: string;
+    value: number;
+    format: 'number' | 'percent';
+    changePct?: number;
+  }>;
+  charts: Array<Record<string, any>>;
+  columns: ReportTableColumn[];
+  rows: Array<{
+    partnerName: string;
+    endpointRoute: string;
+    requests30d: number;
+    avgLatencyMs: number;
+    errorRatePct: number;
+    status: string;
+  }>;
+}
+
 /** `result` shape for POST /api/v1/reports/partner-engagement. */
 export interface PartnerSubscriberEngagementReport {
   endpoint: string;
