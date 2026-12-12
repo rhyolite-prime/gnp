@@ -826,21 +826,12 @@ interface PartnerQuotaSummary {
 - **Frontend Caller:** `generateNewspaperEngagementReport(dto)`
 - **PostgreSQL Tables:** `publications`, `newspapers`, `reading_history`, `edition_sales_ledger`, `commercial_partners`
 - **Request Params:** `{ "startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD" }`
-- **Response `result` Payload (Includes `partners[]` Quota Progress Bars!):**
-  - `partners`: `[{ "name": "MTN Ghana PLC", "enrolled": 3692, "quota": 5000 }, ...]`
-  - `summary`: `totalEditionViews` (`number`), `singleCopiesSold` (`number`), `avgReadMinutes` (`number`), `audioTtsListens` (`number`)
-  - `charts`: `quota_utilization_donut` (`donut`), `engagement_and_sales_7d` (`bar_line`)
-  - `rows[]` schema:
-    ```json
-    {
-      "publication": "Daily Graphic",
-      "editionsPublished": 26,
-      "totalViews": 94200,
-      "copiesSold": 2140,
-      "completionPct": 74.5,
-      "revenueGhs": 17120.0
-    }
-    ```
+- **Response `result` Payload:** The frontend renders `summary`, `charts`, `columns`, `rows`, and optional `partners` directly. Keep the response in the standard API envelope described in §2.1.
+  - `summary`: `totalEditionViews`, `singleCopiesSold`, `avgReadMinutes`, and `audioTtsListens` (`number` values; optional `changePct`).
+  - `charts`: `quota_utilization_donut` (`donut`), `engagement_and_sales_7d` (`bar_line` with a secondary axis), `device_split_donut` (`donut`), `reading_depth_funnel` (`funnel`), `session_duration_bar` (`bar`), and `top_publications_bar` (`horizontal_bar`). Each chart uses the shapes consumed by `utils/reportChartOption.js`.
+  - `partners[]`: `{ "name": string, "enrolled": number, "quota": number }` for partner quota progress cards.
+  - `columns[]` defines the table; every `rows[]` object must provide keys for `publication`, `editionsPublished`, `sessions`, `uniqueReaders`, `totalViews`, `avgReadMin`, `completionPct`, `copiesSold`, and `revenueGhs`.
+  - Percent values are numeric percentage points (for example, `44.2`, not `0.442`); currency values are raw numeric GHS amounts.
 
 ---
 
@@ -936,7 +927,7 @@ interface PartnerQuotaSummary {
 
 ---
 
-### Endpoint 4.1 — Partner Sub-account Engagement
+### Endpoint 4.1 — Partner Subscriber Engagement
 - **Method & URL:** `POST /api/v1/reports/partner-engagement`
 - **Frontend Caller:** `generatePartnerEngagementReport(dto)`
 - **PostgreSQL Tables:** `commercial_partners`, `commercial_partner_sub_accounts`, `reading_history`, `publications`

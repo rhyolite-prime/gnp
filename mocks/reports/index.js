@@ -57,7 +57,7 @@ export const MOCK_REPORT_GROUPS = [
     title: 'Commercial Partner (B2B)',
     description: 'Insights into partner engagement, API usage, and member quotas.',
     reports: [
-      { id: 'partner_engagement', name: 'Partner Sub-account Engagement', description: 'Granular insights into reads and active sessions per partner.', parameters: ['dateRange'] },
+      { id: 'partner_engagement', name: 'Partner Subscriber Engagement', description: 'Granular insights into reads and active sessions per partner.', parameters: ['dateRange'] },
       { id: 'partner_quota', name: 'Partner Quota & Usage', description: 'Tracking of assigned quotas vs remaining allocations.', parameters: [] },
       { id: 'partner_api_usage', name: 'Partner API Usage Stats', description: 'Metrics on API requests, latency, and success rates.', parameters: ['dateRange'] },
     ],
