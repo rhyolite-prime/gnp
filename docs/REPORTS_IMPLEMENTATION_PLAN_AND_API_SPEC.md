@@ -860,7 +860,7 @@ interface PartnerQuotaSummary {
 ### Endpoint 3.3 — Newspaper Edition Performance
 - **Method & URL:** `POST /api/v1/reports/edition-performance`
 - **Frontend Caller:** `generateNewspaperEditionPerformanceReport(dto)`
-- **Request body:** `{ "startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD", "newspaperIds": ["<newspapers.id>", ...] }`
+- **Request body:** `{ "startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD", "newspaperIds"?: ["<newspapers.id>", ...] }`. `newspaperIds` is optional; when omitted, the report includes all newspapers.
 - **Response envelope:** Standard API envelope from §2.1; the frontend renders the `result` object.
 - **Response `result` fields:**
   - `endpoint`: `/api/v1/reports/edition-performance`
