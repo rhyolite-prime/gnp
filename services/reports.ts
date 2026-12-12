@@ -1,5 +1,5 @@
 import type { BaseApiResponse } from '~/models';
-import type { NewspaperEditionPerformanceReport, NewspaperEngagementReport, PartnerInvoiceReport, PartnerSubscriberEngagementReport, PlanDistributionReport, SubscriberAccountStatusReport, SubscriberAccountStatusTablePage, SubscriberRetentionCohortsReport } from '~/models/reports';
+import type { CommercialPartnerDirectoryReport, NewspaperEditionPerformanceReport, NewspaperEngagementReport, PartnerInvoiceReport, PartnerSubscriberEngagementReport, PlanDistributionReport, SubscriberAccountStatusReport, SubscriberAccountStatusTablePage, SubscriberRetentionCohortsReport } from '~/models/reports';
 import { getMockReportData, MOCK_PARTNERS_LIST } from '~/mocks/reports/index.js';
 
 export interface ReportFilterDto {
@@ -188,6 +188,26 @@ export const generateNewspaperEditionPerformanceReport = async (dto: ReportFilte
 export const generateMultimediaOriginalsReport = async (dto: ReportFilterDto) => getMockReportData('multimedia_originals_performance', dto);
 
 // 4. Commercial Partner (B2B)
+export const generateCommercialPartnerDirectoryReport = async (dto: Pick<ReportFilterDto, 'pageNo' | 'pageSize'> = {}): Promise<CommercialPartnerDirectoryReport> => {
+  const response = await gnpAdminUserHttpClient<BaseApiResponse<CommercialPartnerDirectoryReport>>(
+    'reports/commercial-partners',
+    '',
+    {
+      method: 'post',
+      body: {
+        pageNo: dto.pageNo,
+        pageSize: dto.pageSize,
+      },
+    },
+  );
+
+  if (!response?.success || !response.result) {
+    throw new Error(response?.message || 'Unable to generate commercial partner directory report');
+  }
+
+  return response.result;
+};
+
 export const generatePartnerEngagementReport = async (dto: ReportFilterDto): Promise<PartnerSubscriberEngagementReport> => {
   const response = await gnpAdminUserHttpClient<BaseApiResponse<PartnerSubscriberEngagementReport>>(
     'reports/partner-engagement',

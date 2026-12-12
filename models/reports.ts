@@ -160,6 +160,25 @@ export interface NewspaperEditionPerformanceReport {
   }>;
 }
 
+/** `result` shape for POST /api/v1/reports/commercial-partners. */
+export interface CommercialPartnerDirectoryReport {
+  endpoint: string;
+  summary: Array<{
+    key: string;
+    label: string;
+    value: number;
+    format: 'number' | 'percent' | 'currency';
+    changePct?: number;
+  }>;
+  charts: Array<Record<string, any>>;
+  columns: ReportTableColumn[];
+  rows: Array<Record<string, any>>;
+  totalCount?: number;
+  pageNo?: number;
+  pageSize?: number;
+  data?: Array<Record<string, any>>;
+}
+
 /** `result` shape for POST /api/v1/reports/partner-engagement. */
 export interface PartnerSubscriberEngagementReport {
   endpoint: string;

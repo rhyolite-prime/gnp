@@ -32,11 +32,18 @@ export function buildEChartOptionFromPlainData(chart) {
 
   // 2. Horizontal Bar Chart
   if (chart.type === 'horizontal_bar') {
-    const s = (chart.series && chart.series[0]) || { name: 'Value', data: [] };
+    const chartSeries = Array.isArray(chart.series) && chart.series.length
+      ? chart.series
+      : [{ name: 'Value', data: [] }];
+    const hasMultipleSeries = chartSeries.length > 1;
+
     return {
       color: PALETTE,
       tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-      grid: { left: 12, right: 24, top: 10, bottom: 16, containLabel: true },
+      legend: hasMultipleSeries
+        ? { bottom: 0, textStyle: { color: '#6B7280', fontSize: 11 } }
+        : undefined,
+      grid: { left: 12, right: 24, top: 10, bottom: hasMultipleSeries ? 36 : 16, containLabel: true },
       xAxis: {
         type: 'value',
         splitLine: { lineStyle: { color: '#F3F4F6', type: 'dashed' } },
@@ -50,15 +57,13 @@ export function buildEChartOptionFromPlainData(chart) {
         axisLine: { lineStyle: { color: '#E5E7EB' } },
         axisLabel: { color: '#374151', fontSize: 11 },
       },
-      series: [
-        {
-          name: s.name,
-          type: 'bar',
-          barMaxWidth: 20,
-          itemStyle: { borderRadius: [0, 4, 4, 0], color: '#DC2626' },
-          data: s.data || [],
-        },
-      ],
+      series: chartSeries.map((series) => ({
+        name: series.name,
+        type: 'bar',
+        barMaxWidth: 20,
+        itemStyle: { borderRadius: [0, 4, 4, 0] },
+        data: series.data || [],
+      })),
     };
   }
 
