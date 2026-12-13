@@ -207,25 +207,9 @@ export const REPORT_GROUPS: ReportGroupDefinition[] = [
   {
     id: 'users',
     title: 'User & Subscriber Analytics',
-    description: 'Analyze subscriber acquisition, account health, geographic/diaspora reach, pricing tier mix, and multi-month cohort retention.',
+    description: 'Analyze subscription plan mix and multi-month subscriber retention.',
     iconName: 'Users',
     reports: [
-      {
-        id: 'subscriber_demographics',
-        groupId: 'users',
-        name: 'Subscriber Demographics & Account Status',
-        description: 'Registration velocity, active/locked/unverified account states, Ghana vs Diaspora breakdown, and WebAuthn/Passkey vs OTP adoption.',
-        parameters: ['status', 'dateRange', 'granularity'],
-        endpoint: '/api/v1/reports/subscriber-demographics',
-      },
-      {
-        id: 'subscriber_account_status',
-        groupId: 'users',
-        name: 'Subscriber Account Status',
-        description: 'Active subscription accounts, expired subscription accounts, and subscriptions renewed within the last X days (renewalWindowDays: 7 | 30 | 60 | 90).',
-        parameters: ['status', 'plan', 'renewalWindow'],
-        endpoint: '/api/v1/reports/subscriber-account-status',
-      },
       {
         id: 'plan_distribution',
         groupId: 'users',
@@ -1045,7 +1029,7 @@ CREATE INDEX IF NOT EXISTS idx_support_tickets_status_priority
     problemInCurrentApi: 'Scanning high-cardinality tables (`publication_reads`, `newspaper_engagement`, `partner_api_request_logs`, `audit_logs`) on every 90-day or 12-month executive report request stresses PostgreSQL.',
     solutionSummary: 'Pre-aggregate daily rollups at `00:05 UTC` via `gnp-api`’s existing Quartz Scheduler (`services/quartz/`), dropping 12-month executive dashboard & report query latency to < 5 ms.',
     relatedExistingModels: ['Payments', 'UserSubscriptions', 'Users', 'NewspaperEngagement', 'PartnerApiRequestLogs'],
-    impactedReportIds: ['sales_revenue', 'subscription_renewals', 'subscriber_demographics', 'newspaper_engagement', 'partner_api_usage'],
+    impactedReportIds: ['sales_revenue', 'subscription_renewals', 'newspaper_engagement', 'partner_api_usage'],
     columns: [
       { name: 'snapshot_date', pgType: 'DATE PRIMARY KEY', nullable: false, description: 'UTC calendar day' },
       { name: 'gross_revenue_ghs', pgType: 'NUMERIC(14,2)', nullable: false, description: 'Total verified revenue across all streams' },
