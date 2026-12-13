@@ -382,7 +382,7 @@
                             class="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap"
                             :class="col.align === 'right' ? 'text-right' : 'text-left'"
                           >
-                            {{ col.label }}
+                            {{ getReportColumnLabel(col) }}
                           </th>
                         </tr>
                       </thead>
@@ -963,6 +963,13 @@ function formatSummaryValue(metric: any): string {
   return v.toLocaleString('en-GH');
 }
 
+function getReportColumnLabel(column: { key: string; label: string }): string {
+  if (selectedReport.value?.id === 'partner_api_usage' && column.key === 'requests30d') {
+    return column.label.replace(/\s*\(30d\)/i, '');
+  }
+  return column.label;
+}
+
 function formatTableCell(val: any, format?: string): string {
   if (val === null || val === undefined || val === '') return '—';
   if (format === 'currency') return `GHS ${formatMoney(Number(val))}`;
@@ -994,7 +1001,7 @@ const downloadReport = async () => {
   const rows = activeReportData.value?.rows || [];
   if (!cols.length) return;
 
-  const header = cols.map((c: any) => `"${c.label}"`).join(',');
+  const header = cols.map((c: any) => `"${getReportColumnLabel(c)}"`).join(',');
   const lines = rows.map((r: any) =>
     cols.map((c: any) => `"${String(r[c.key] ?? '').replace(/"/g, '""')}"`).join(',')
   );
