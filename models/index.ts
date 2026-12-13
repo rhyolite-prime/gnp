@@ -695,12 +695,12 @@ export interface UserAccountMetaData {
   subscriptions: [];
   transactions: [];
   bioData: BioData;
-  hasPasskeys: boolean;
 }
 
 
 export interface BioData {
   fullname: string;
+  hasPasskeys: boolean;
   username: string;
   email: string;
   phoneNumber: string;
