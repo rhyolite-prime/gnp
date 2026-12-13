@@ -174,7 +174,7 @@
               </div>
             </div>
 
-            <div v-else>
+            <div v-else-if="userMetaData && !userMetaData.hasPasskeys">
               <p class="text-gray-600 mb-4 text-sm">
                 Access all your newspapers securely using your device’s built-in authentication <strong>without</strong> typing passwords—<strong>fingerprint</strong>, <strong>face recognition</strong>, or <strong>secure device lock</strong>.
               </p>
