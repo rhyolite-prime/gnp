@@ -112,7 +112,7 @@ export const PARTNER_AND_MARKETING_REPORTS_MOCK = {
     columns: [
       { key: 'partnerName', label: 'Partner' },
       { key: 'endpointRoute', label: 'Top Endpoint' },
-      { key: 'requests30d', label: 'Requests (30d)', align: 'right', format: 'number' },
+      { key: 'requests30d', label: 'Requests', align: 'right', format: 'number' },
       { key: 'avgLatencyMs', label: 'Avg Latency (ms)', align: 'right', format: 'number' },
       { key: 'errorRatePct', label: 'Error %', align: 'right', format: 'percent' },
       { key: 'status', label: 'Health', format: 'badge' },
