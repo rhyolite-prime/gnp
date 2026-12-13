@@ -154,13 +154,13 @@
 
           <!-- Express Login (Passkey) -->
           <div id="express-login" class="bg-white rounded-lg shadow p-6" :class="setupExpressLogin ? 'ring-2 ring-red-500 ring-offset-4' : ''">
-            <p v-if="setupExpressLogin && !userMetaData?.hasPasskeys" role="status" class="mb-4 rounded-lg bg-red-50 p-3 text-sm leading-6 text-red-800">You opted in to Express Login. Select Enable Express Login below and confirm with your device security to finish setup. You can also skip this step.</p>
+            <p v-if="setupExpressLogin && !userMetaData?.bioData?.hasPasskeys" role="status" class="mb-4 rounded-lg bg-red-50 p-3 text-sm leading-6 text-red-800">You opted in to Express Login. Select Enable Express Login below and confirm with your device security to finish setup. You can also skip this step.</p>
             <h2 class="text-xl font-semibold text-gray-900 mb-4 flex items-center">
               <ScanFace class="w-5 h-5 mr-2 text-red-600" />
               Express Login
             </h2>
             
-            <div v-if="userMetaData?.hasPasskeys" class="bg-green-50 border border-green-200 rounded-md p-4 mb-4">
+            <div v-if="userMetaData?.bioData?.hasPasskeys" class="bg-green-50 border border-green-200 rounded-md p-4 mb-4">
               <div class="flex">
                 <div class="flex-shrink-0">
                   <CheckCircle class="h-5 w-5 text-green-400" />
@@ -174,7 +174,7 @@
               </div>
             </div>
 
-            <div v-else-if="userMetaData && !userMetaData.hasPasskeys">
+            <div v-else-if="userMetaData && !userMetaData.bioData.hasPasskeys">
               <p class="text-gray-600 mb-4 text-sm">
                 Access all your newspapers securely using your device’s built-in authentication <strong>without</strong> typing passwords—<strong>fingerprint</strong>, <strong>face recognition</strong>, or <strong>secure device lock</strong>.
               </p>
