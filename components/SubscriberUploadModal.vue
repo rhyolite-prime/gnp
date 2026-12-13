@@ -198,7 +198,8 @@ const downloadTemplate = async (type: 'csv' | 'excel') => {
       ['Kwabena', 'Imhotep', 'kwabena.imhotep@graphic.com.gh', '+233244256444'],
       ['Francis', 'Odame', 'francis.odame@raphic.com.gh', '+233242573763']
     ]
-    downloadExcelTemplate(data, 'subscriber_template.xlsx')
+    const { downloadExcelTemplate } = await import('~/utils/excel.client')
+    await downloadExcelTemplate(data, 'subscriber_template.xlsx')
   }
 }
 

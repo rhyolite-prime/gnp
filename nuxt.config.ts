@@ -3,6 +3,21 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
 
   vite: {
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            // Keep ZRender out of the ECharts renderer chunk so each stays below Vite's warning threshold.
+            if (id.includes('/node_modules/.pnpm/zrender@')) return 'zrender';
+            if (
+              id.includes('/node_modules/.pnpm/vue@') ||
+              id.includes('/node_modules/.pnpm/@vue+') ||
+              id.includes('/node_modules/.pnpm/vue-router@')
+            ) return 'vue-vendor';
+          },
+        },
+      },
+    },
     server: {
       allowedHosts: true,
     },

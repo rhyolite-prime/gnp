@@ -136,7 +136,7 @@
 </template>
 
 <script lang="ts" setup>
-import * as echarts from 'echarts';
+import echarts from '~/utils/echarts';
 import {
   ArchiveBoxIcon,
   MagnifyingGlassIcon,

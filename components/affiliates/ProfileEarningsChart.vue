@@ -3,7 +3,7 @@
 </template>
 
 <script setup lang="ts">
-import * as echarts from 'echarts'
+import echarts from '~/utils/echarts'
 import { getAffiliateDashboardChart, type AffiliatePeriod } from '~/mocks/affiliates/portal'
 
 const props = defineProps<{ period: AffiliatePeriod }>()

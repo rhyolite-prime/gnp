@@ -169,7 +169,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import * as echarts from 'echarts'
+import echarts from '~/utils/echarts'
 import { 
   CurrencyDollarIcon, 
   UsersIcon, 
