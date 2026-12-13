@@ -154,13 +154,13 @@
 
           <!-- Express Login (Passkey) -->
           <div id="express-login" class="bg-white rounded-lg shadow p-6" :class="setupExpressLogin ? 'ring-2 ring-red-500 ring-offset-4' : ''">
-            <p v-if="setupExpressLogin && !userProfile?.hasPasskey" role="status" class="mb-4 rounded-lg bg-red-50 p-3 text-sm leading-6 text-red-800">You opted in to Express Login. Select Enable Express Login below and confirm with your device security to finish setup. You can also skip this step.</p>
+            <p v-if="setupExpressLogin && !hasPasskey" role="status" class="mb-4 rounded-lg bg-red-50 p-3 text-sm leading-6 text-red-800">You opted in to Express Login. Select Enable Express Login below and confirm with your device security to finish setup. You can also skip this step.</p>
             <h2 class="text-xl font-semibold text-gray-900 mb-4 flex items-center">
               <ScanFace class="w-5 h-5 mr-2 text-red-600" />
               Express Login
             </h2>
             
-            <div v-if="userProfile?.hasPasskey" class="bg-green-50 border border-green-200 rounded-md p-4 mb-4">
+            <div v-if="hasPasskey" class="bg-green-50 border border-green-200 rounded-md p-4 mb-4">
               <div class="flex">
                 <div class="flex-shrink-0">
                   <CheckCircle class="h-5 w-5 text-green-400" />
@@ -415,6 +415,7 @@ import {
 } from 'lucide-vue-next';
 import { useBasicAuthStore } from '~/stores/basic-user-auth';
 import { useBiometrics } from '~/composables/useBiometrics';
+import { registerBiometric } from '~/services/biometric';
 import type { UserSubscription, Payment } from '~/models';
 
 useHead({
@@ -425,6 +426,7 @@ const accountRoute = useRoute();
 const setupExpressLogin = computed(() => accountRoute.query.setupExpressLogin === '1');
 const authStore = useBasicAuthStore();
 const { register, isBiometricsAvailable } = useBiometrics();
+const hasPasskey = ref(false);
 // State
 const isLoadingProfile = ref(true);
 const userMetaData = ref<UserAccountMetaData | null>(null);
@@ -601,10 +603,8 @@ async function handleEnablePasskey() {
     // Prepare user model for registration
     const userModel = {
       id: authStore.user?.idTokenClaims.userId || 'unknown',
-      email: userProfile.value?.email || authStore.user?.idTokenClaims.email || '',
-      name: userProfile.value?.firstName 
-        ? `${userProfile.value.firstName} ${userProfile.value.lastName}` 
-        : (authStore.user?.idTokenClaims.name || 'User')
+      email: userMetaData.value?.bioData?.email || authStore.user?.idTokenClaims.email || '',
+      name: userMetaData.value?.bioData?.fullname || authStore.user?.idTokenClaims.name || 'User'
     };
 
     // Client-side WebAuthn registration
@@ -615,7 +615,7 @@ async function handleEnablePasskey() {
     
     if (result.success) {
       // Refresh profile to show "Enabled" state
-      await fetchProfile();
+      hasPasskey.value = true;
       alert("Express Login enabled successfully!");
     } else {
       throw new Error(result.message || "Registration failed on server.");
