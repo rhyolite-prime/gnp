@@ -194,6 +194,36 @@
           </div>
 
           <div
+            v-if="showPasskeyUnsupportedModal"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="passkey-unsupported-title"
+            @click.self="showPasskeyUnsupportedModal = false"
+          >
+            <div class="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+              <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-100">
+                <XCircle class="h-6 w-6 text-amber-600" aria-hidden="true" />
+              </div>
+              <h2 id="passkey-unsupported-title" class="mt-4 text-center text-lg font-semibold text-gray-900">
+                Express Login unavailable
+              </h2>
+              <p class="mt-2 text-center text-sm text-gray-600">
+                Your device does not support biometric authentication or passkeys.
+              </p>
+              <div class="mt-6 flex justify-center">
+                <button
+                  type="button"
+                  class="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+                  @click="showPasskeyUnsupportedModal = false"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div
             v-if="showPasskeySuccessModal"
             class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4"
             role="dialog"
@@ -457,6 +487,7 @@ const setupExpressLogin = computed(() => accountRoute.query.setupExpressLogin ==
 const authStore = useBasicAuthStore();
 const { register, isBiometricsAvailable } = useBiometrics();
 const showPasskeySuccessModal = ref(false);
+const showPasskeyUnsupportedModal = ref(false);
 // State
 const isLoadingProfile = ref(true);
 const userMetaData = ref<UserAccountMetaData | null>(null);
@@ -626,7 +657,7 @@ async function handleEnablePasskey() {
     // Check if device supports it
     const available = await isBiometricsAvailable();
     if (!available) {
-      alert("Your device does not support biometric authentication or passkeys.");
+      showPasskeyUnsupportedModal.value = true;
       return;
     }
 
