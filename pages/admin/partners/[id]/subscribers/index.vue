@@ -552,6 +552,7 @@ const handleFileUpload = async (file: File) => {
     {
 
          try {
+             const { readExcelFile } = await import('~/utils/excel.client');
              const jsonData = await readExcelFile(file);
              extractedSubscriberData = jsonData;
              const count = jsonData.length;

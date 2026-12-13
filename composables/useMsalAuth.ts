@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import * as msal from '@azure/msal-browser';
+import type * as msal from '@azure/msal-browser';
 import { useRuntimeConfig } from '#imports';
 import { useBasicAuthStore } from '~/stores/basic-user-auth';
 
@@ -41,6 +41,7 @@ export function useMsalAuth() {
   const initializeMsal = async () => {
     if (typeof window !== 'undefined' && !msalInstance) {
       try {
+        const msal = await import('@azure/msal-browser');
         msalInstance = new msal.PublicClientApplication(msalConfig);
         await msalInstance.initialize();
         

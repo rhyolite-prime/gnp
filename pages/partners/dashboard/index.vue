@@ -762,6 +762,7 @@ const closeUploadModal = () => {
 
 const extractDataFromFile = async (file: File): Promise<any[]> => {
     try {
+        const { readExcelFile } = await import('~/utils/excel.client');
         const jsonData = await readExcelFile(file, { defval: '' });
 
         // Map to required format

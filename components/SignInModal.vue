@@ -319,7 +319,6 @@ import { useMsalAuth } from '~/composables/useMsalAuth';
 import { useGoogleAuth } from '~/composables/useGoogleAuth';
 import { useBiometrics } from '~/composables/useBiometrics';
 import { useBasicAuthStore } from '~/stores/basic-user-auth';
-import * as msal from '@azure/msal-browser';
 import { useRuntimeConfig } from '#imports';
 import { verifyPasskeyLogin, sendPasswordResetInstructions, sendPasswordResetEmail } from '~/services/auth';
 
@@ -617,6 +616,7 @@ const handleMicrosoftSignIn = async () => {
     msAuth.error.value = null;
     
     // Create a new MSAL instance for redirect
+    const msal = await import('@azure/msal-browser');
     const msalInstance = new msal.PublicClientApplication({
       auth: {
         clientId: config.public.microsoftClientId,

@@ -176,16 +176,7 @@
 <script setup lang="ts">
 import { ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import { ArrowPathIcon } from '@heroicons/vue/24/outline';
-import * as echarts from 'echarts/core.js';
-import { CanvasRenderer } from 'echarts/renderers.js';
-import { BarChart, LineChart, PieChart, FunnelChart, HeatmapChart } from 'echarts/charts.js';
-import {
-  TitleComponent,
-  TooltipComponent,
-  GridComponent,
-  LegendComponent,
-  VisualMapComponent,
-} from 'echarts/components.js';
+import echarts from '~/utils/echarts';
 import CampaignsSubNav from '~/components/campaigns/CampaignsSubNav.vue';
 import {
   fetchCampaignsOverview,
@@ -194,20 +185,6 @@ import {
   type BroadcastStatus,
 } from '~/services/campaigns';
 import { buildEChartOptionFromPlainData } from '~/utils/reportChartOption.js';
-
-echarts.use([
-  CanvasRenderer,
-  BarChart,
-  LineChart,
-  PieChart,
-  FunnelChart,
-  HeatmapChart,
-  TitleComponent,
-  TooltipComponent,
-  GridComponent,
-  LegendComponent,
-  VisualMapComponent,
-]);
 
 definePageMeta({
   layout: 'admin',
