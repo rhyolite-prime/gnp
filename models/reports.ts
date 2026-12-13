@@ -31,7 +31,6 @@ export interface ReportRequestDto {
   granularity?: ReportGranularity;
   pageNo?: number;
   pageSize?: number;
-  addReportBreakdown?: boolean;
 }
 
 export interface ReportDefinition {
@@ -95,14 +94,6 @@ export interface ReportTableColumn {
   label: string;
   align?: 'left' | 'right' | 'center';
   format?: ReportCellFormat;
-}
-
-/** Pagination envelope returned with paged report-table rows. */
-export interface ReportPagination {
-  pageNo: number;
-  pageSize: number;
-  totalCount: number;
-  totalPages: number;
 }
 
 /** `result` shape for POST /api/v1/reports/newspaper-engagement. */
@@ -286,33 +277,6 @@ export interface SubscriberRetentionCohortsReport {
     ltvGhs: number;
   }>;
 }
-
-/** `result` shape for POST /api/v1/reports/subscriber-account-status. */
-export interface SubscriberAccountStatusReport {
-  summary: Array<{
-    key: string;
-    label: string;
-    value: number;
-    format: 'number' | 'percent';
-    changePct?: number;
-  }>;
-  charts: Array<Record<string, any>>;
-  columns?: ReportTableColumn[];
-  rows?: Array<{
-    account: string;
-    email: string;
-    plan: string;
-    status: string;
-    billingCycle: string;
-    startedOn: string;
-    expiresOn: string;
-    lastRenewalOn: string | null;
-    daysSinceRenewal: number | null;
-  }>;
-  pagination?: ReportPagination;
-}
-
-export type SubscriberAccountStatusTablePage = Pick<SubscriberAccountStatusReport, 'columns' | 'rows' | 'pagination'>;
 
 export interface ReportExistingTableRef {
   table: string;

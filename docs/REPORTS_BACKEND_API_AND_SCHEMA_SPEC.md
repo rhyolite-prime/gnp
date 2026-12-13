@@ -91,7 +91,6 @@ Every report endpoint in `server/api/v1/reports/[...slug].ts` returns the exact 
 ### Group 2: Users & Subscriptions (`users`)
 | Report ID & Name | Endpoint (`POST`) | Status | Existing `gnp-api` ORM Tables & Columns | Recommended Schema Additions |
 |---|---|---|---|---|
-| `subscriber_demographics` — **Subscriber Growth & Demographics** | `/api/v1/reports/subscriber-demographics` | Core | `users` (`id`, `created_at`, `country_id`, `gender`, `dob`, `auth_provider`, `email_verified`, `phone_verified`), `countries` (`name`, `iso_code`), `user_reading_history` (`device_info`) | None required for core query; index `users(created_at, country_id)` |
 | `plan_distribution` — **Subscription Plan & MRR Distribution** | `/api/v1/reports/plan-distribution` | Core | `plans` (`plan_code`, `name`, `amount`, `interval`), `user_subscriptions` (`plan`, `status`, `auto_renew`, `partner_id`) | `user_subscriptions` (`plan_id`, `billing_amount_snapshot`, `acquisition_source`) |
 | `subscriber_retention_cohorts` *(NEW)* — **Subscriber Cohort Retention & LTV Matrix** | `/api/v1/reports/subscriber-cohorts` | **Suggested New** | `users` (`id`, `created_at`), `user_subscriptions` (`user_id`, `start_date`, `end_date`, `status`), `payments` (`user_id`, `amount`, `paid_at`) | `subscription_lifecycle_events`, `daily_platform_kpi_snapshots` |
 

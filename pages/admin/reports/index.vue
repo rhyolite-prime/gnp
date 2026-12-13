@@ -77,7 +77,7 @@
               <div v-if="selectedReport.parameters.includes('partner')">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Select Partner</label>
                 <select v-model="params.partnerId" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm p-2 border bg-white">
-                  <option v-if="['subscriber_account_status', 'partner_api_usage'].includes(selectedReport.id)" value="all">All Partners</option>
+                  <option v-if="selectedReport.id === 'partner_api_usage'" value="all">All Partners</option>
                   <option v-else value="" disabled>Choose a partner...</option>
                   <option v-for="partner in partnerList" :key="partner.id" :value="partner.id">
                     {{ partner.name }}
@@ -146,7 +146,7 @@
               </div>
 
               <!-- Subscriber, plan-distribution, and retention reports use live plan IDs from the listings API. -->
-              <div v-if="['subscriber_account_status', 'plan_distribution', 'subscriber_retention_cohorts'].includes(selectedReport.id)">
+              <div v-if="['plan_distribution', 'subscriber_retention_cohorts'].includes(selectedReport.id)">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Subscription Plan</label>
                 <select v-model="params.planId" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm p-2 border bg-white" :disabled="isLoadingPlans">
                   <option value="all">All Plans</option>
@@ -185,23 +185,6 @@
               Please select a report type to view available parameters.
             </div>
 
-            <!-- Subscriber Account Status report options -->
-            <div v-if="selectedReport?.id === 'subscriber_account_status'" class="space-y-3 pt-4 border-t border-gray-200">
-              <h3 class="text-sm font-semibold text-gray-900 uppercase tracking-wider">Report Options</h3>
-              <label class="flex items-start gap-3 cursor-pointer">
-                <input
-                  v-model="addReportBreakdown"
-                  type="checkbox"
-                  :disabled="isGeneratingReport"
-                  class="mt-0.5 h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
-                />
-                <span>
-                  <span class="block text-sm font-medium text-gray-700">Include report breakdown</span>
-                  <span class="block text-xs text-gray-500">Include the paginated subscriber table with the report.</span>
-                </span>
-              </label>
-            </div>
-
             <!-- Partner Invoice Report Options -->
             <div v-if="selectedReport?.id === 'partner_invoices'" class="space-y-3 pt-4 border-t border-gray-200">
               <h3 class="text-sm font-semibold text-gray-900 uppercase tracking-wider">Report Options</h3>
@@ -222,7 +205,7 @@
             <div class="mt-6 flex flex-col gap-3" v-if="selectedReport">
               <button
                 @click="generateReport"
-                :disabled="isGeneratingReport || isLoadingReportTable || (selectedReport.id === 'partner_invoices' && !isValidInvoice)"
+                :disabled="isGeneratingReport || (selectedReport.id === 'partner_invoices' && !isValidInvoice)"
                 class="w-full inline-flex items-center justify-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-lg text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <svg v-if="isGeneratingReport" class="-ml-1 mr-2 h-4 w-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
@@ -244,7 +227,7 @@
               </button>
 
               <button
-                v-else-if="selectedReport.id !== 'subscriber_account_status' || addReportBreakdown"
+                v-else
                 @click="downloadReport"
                 class="w-full inline-flex items-center justify-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors"
               >
@@ -369,7 +352,7 @@
                 </div>
 
                 <!-- Report Data Table -->
-                <div v-if="activeReportData.columns?.length && (selectedReport.id !== 'subscriber_account_status' || addReportBreakdown)">
+                <div v-if="activeReportData.columns?.length">
                   <h3 class="text-base font-medium text-gray-900 mb-4">Report Breakdown</h3>
                   <div class="overflow-x-auto rounded-lg border border-gray-200">
                     <table class="min-w-full divide-y divide-gray-200">
@@ -414,7 +397,7 @@
                       Showing {{ activeReportData.pagination.totalCount ? ((activeReportData.pagination.pageNo - 1) * activeReportData.pagination.pageSize) + 1 : 0 }}–{{ Math.min(activeReportData.pagination.pageNo * activeReportData.pagination.pageSize, activeReportData.pagination.totalCount) }} of {{ activeReportData.pagination.totalCount }} records
                     </p>
                     <div class="flex flex-wrap items-center gap-2">
-                      <span v-if="isLoadingReportTable" class="inline-flex items-center gap-1.5 text-sm text-primary-700" role="status" aria-live="polite">
+                      <span v-if="isGeneratingReport" class="inline-flex items-center gap-1.5 text-sm text-primary-700" role="status" aria-live="polite">
                         <svg class="h-4 w-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
                           <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                           <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -422,16 +405,16 @@
                         Loading page…
                       </span>
                       <label for="report-page-size" class="text-sm text-gray-600">Rows per page</label>
-                      <select id="report-page-size" :value="activeReportData.pagination.pageSize" @change="changeReportPageSize" :disabled="isLoadingReportTable" class="rounded-md border-gray-300 py-1.5 pl-2 pr-7 text-sm focus:border-primary-500 focus:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-50">
+                      <select id="report-page-size" :value="activeReportData.pagination.pageSize" @change="changeReportPageSize" :disabled="isGeneratingReport" class="rounded-md border-gray-300 py-1.5 pl-2 pr-7 text-sm focus:border-primary-500 focus:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-50">
                         <option :value="5">5</option>
                         <option :value="10">10</option>
                         <option :value="25">25</option>
                       </select>
-                      <button type="button" @click="changeReportPage(activeReportData.pagination.pageNo - 1)" :disabled="isLoadingReportTable || activeReportData.pagination.pageNo <= 1" class="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40">
+                      <button type="button" @click="changeReportPage(activeReportData.pagination.pageNo - 1)" :disabled="activeReportData.pagination.pageNo <= 1" class="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40">
                         Previous
                       </button>
                       <span class="min-w-20 text-center text-sm text-gray-600">Page {{ activeReportData.pagination.pageNo }} of {{ Math.max(activeReportData.pagination.totalPages, 1) }}</span>
-                      <button type="button" @click="changeReportPage(activeReportData.pagination.pageNo + 1)" :disabled="isLoadingReportTable || activeReportData.pagination.pageNo >= activeReportData.pagination.totalPages" class="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40">
+                      <button type="button" @click="changeReportPage(activeReportData.pagination.pageNo + 1)" :disabled="activeReportData.pagination.pageNo >= activeReportData.pagination.totalPages" class="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40">
                         Next
                       </button>
                     </div>
@@ -556,9 +539,6 @@ const includeCharts = ref(true);
 const reportGenerated = ref(false);
 const activeReportTitle = ref('');
 const isGeneratingReport = ref(false);
-const isLoadingReportTable = ref(false);
-const addReportBreakdown = ref(true);
-const activeAccountStatusRequest = ref<any>(null);
 const activeReportData = ref<any>(null);
 const isSendingInvoice = ref(false);
 const subscriptionPlans = ref<SubscriptionPlan[]>([]);
@@ -567,8 +547,8 @@ const newspaperList = ref<any[]>([]);
 const newspaperOptionTotalCount = ref(0);
 const newspaperOptionsLoaded = ref(false);
 const isLoadingNewspapers = ref(false);
-const accountStatusPageNo = ref(1);
-const accountStatusPageSize = ref(5);
+const reportPageNo = ref(1);
+const reportPageSize = ref(5);
 
 const partnerList = ref<any[]>([...MOCK_PARTNERS_LIST]);
 
@@ -640,10 +620,8 @@ watch(selectedReport, (report) => {
   reportGenerated.value = false;
   activeReportTitle.value = '';
   activeReportData.value = null;
-  activeAccountStatusRequest.value = null;
-  accountStatusPageNo.value = 1;
-  addReportBreakdown.value = true;
-  if (['subscriber_account_status', 'partner_api_usage'].includes(report?.id || '')) {
+  reportPageNo.value = 1;
+  if (report?.id === 'partner_api_usage') {
     params.partnerId = 'all';
   }
   if (report?.parameters.includes('newspapers')) {
@@ -652,7 +630,7 @@ watch(selectedReport, (report) => {
 });
 
 watch(() => [params.startDate, params.endDate, params.planId, params.partnerId], () => {
-  accountStatusPageNo.value = 1;
+  reportPageNo.value = 1;
 });
 
 const resetParams = () => {
@@ -662,11 +640,9 @@ const resetParams = () => {
   params.plan = 'all';
   params.planId = 'all';
   params.channel = 'all';
-  accountStatusPageNo.value = 1;
+  reportPageNo.value = 1;
   params.partnerId = partnerList.value[0]?.id || 'p-mtn-001';
   params.newspaperIds = [];
-  addReportBreakdown.value = true;
-  activeAccountStatusRequest.value = null;
   invoiceGenerated.value = false;
   reportGenerated.value = false;
   activeReportTitle.value = '';
@@ -714,7 +690,7 @@ const buildReportTitle = (report: ReportParameter, p: typeof params) => {
   }
 
   if (hasParameter('plan')) {
-    const usesLivePlanListing = ['subscriber_account_status', 'plan_distribution', 'subscriber_retention_cohorts'].includes(report.id);
+    const usesLivePlanListing = ['plan_distribution', 'subscriber_retention_cohorts'].includes(report.id);
     const planName = usesLivePlanListing
       ? (p.planId === 'all' ? 'All Plans' : subscriptionPlans.value.find((item) => item.id === p.planId)?.name || p.planId)
       : (p.plan === 'all' ? 'All Plans' : ({ standard: 'Standard', premium: 'Premium', corporate: 'Corporate' } as Record<string, string>)[p.plan] || p.plan);
@@ -748,26 +724,8 @@ const buildReportTitle = (report: ReportParameter, p: typeof params) => {
     filters.push(`Newspapers: ${selectedNames.length ? selectedNames.join(', ') : 'All Newspapers'}`);
   }
 
-  if (report.id === 'subscriber_account_status') {
-    filters.push(`Breakdown: ${addReportBreakdown.value ? 'Included' : 'Not included'}`);
-  }
-
   return filters.length ? `${report.name} — ${filters.join(' · ')}` : report.name;
 };
-
-const buildSubscriberAccountStatusRequest = (
-  p: typeof params,
-  pageNo = accountStatusPageNo.value,
-  pageSize = accountStatusPageSize.value,
-) => ({
-  partnerId: p.partnerId !== 'all' ? p.partnerId : null,
-  startDate: p.startDate,
-  endDate: p.endDate,
-  planId: p.planId !== 'all' ? p.planId : null,
-  pageNo,
-  pageSize,
-  addReportBreakdown: addReportBreakdown.value,
-});
 
 const reportHandlers: Record<string, (p: typeof params) => Promise<any>> = {
   // 1. Revenue & Financial
@@ -780,7 +738,6 @@ const reportHandlers: Record<string, (p: typeof params) => Promise<any>> = {
   single_copy_paywall_funnel: (p) => generateSingleCopyFunnelReport({ startDate: p.startDate, endDate: p.endDate }),
 
   // 2. User & Subscriber
-  subscriber_demographics: (p) => generateSubscriberDemographicsReport({ status: p.status !== 'all' ? p.status : undefined, startDate: p.startDate, endDate: p.endDate }),
   plan_distribution: (p) => generatePlanDistributionReport({
     startDate: p.startDate,
     endDate: p.endDate,
@@ -790,7 +747,7 @@ const reportHandlers: Record<string, (p: typeof params) => Promise<any>> = {
 
   // 3. Content & Newspaper
   newspaper_engagement: (p) => generateNewspaperEngagementReport({ startDate: p.startDate, endDate: p.endDate }),
-  content_inventory: (p) => generateContentInventoryReport({ status: p.status !== 'all' ? p.status : undefined }),
+  content_inventory: () => generateContentInventoryReport(),
   newspaper_edition_performance: (p) => generateNewspaperEditionPerformanceReport({
     startDate: p.startDate,
     endDate: p.endDate,
@@ -801,8 +758,8 @@ const reportHandlers: Record<string, (p: typeof params) => Promise<any>> = {
   // 4. Commercial Partner (B2B)
   partner_engagement: (p) => generatePartnerEngagementReport({ startDate: p.startDate, endDate: p.endDate }),
   commercial_partner_directory: () => generateCommercialPartnerDirectoryReport({
-    pageNo: accountStatusPageNo.value,
-    pageSize: accountStatusPageSize.value,
+    pageNo: reportPageNo.value,
+    pageSize: reportPageSize.value,
   }),
   partner_quota: () => generatePartnerQuotaReport(),
   partner_api_usage: (p) => generatePartnerApiUsageReport({
@@ -833,20 +790,17 @@ const reportHandlers: Record<string, (p: typeof params) => Promise<any>> = {
 };
 
 const generateReport = async () => {
-  if (!selectedReport.value || isGeneratingReport.value || isLoadingReportTable.value) return;
+  if (!selectedReport.value || isGeneratingReport.value) return;
 
   const reportId = selectedReport.value.id;
   if (
-    ['subscriber_account_status', 'plan_distribution', 'newspaper_edition_performance'].includes(reportId) &&
+    ['plan_distribution', 'newspaper_edition_performance'].includes(reportId) &&
     (!params.startDate || !params.endDate || params.startDate > params.endDate)
   ) {
     $toast?.error?.('Choose a valid start and end date for the report.');
     return;
   }
   const handler = reportHandlers[reportId] || ((p: typeof params) => runReportById(reportId, p));
-  const subscriberAccountStatusRequest = reportId === 'subscriber_account_status'
-    ? buildSubscriberAccountStatusRequest(params)
-    : null;
 
   if (reportId === 'partner_invoices' && !isValidInvoice.value) {
     $toast?.error?.('Please fill out all invoice parameters correctly (Partner, Start Date, End Date).');
@@ -856,13 +810,8 @@ const generateReport = async () => {
   const requestedReportTitle = buildReportTitle(selectedReport.value, params);
   isGeneratingReport.value = true;
   try {
-    const data = subscriberAccountStatusRequest
-      ? await generateSubscriberAccountStatusReport(subscriberAccountStatusRequest)
-      : await handler(params);
+    const data = await handler(params);
     activeReportTitle.value = requestedReportTitle;
-    if (subscriberAccountStatusRequest) {
-      activeAccountStatusRequest.value = subscriberAccountStatusRequest;
-    }
     if (reportId === 'partner_invoices') {
       invoiceData.value = data;
       generatedInvoiceId.value = data?.invoiceNo ?? '';
@@ -870,10 +819,10 @@ const generateReport = async () => {
     } else {
       if (reportId === 'commercial_partner_directory') {
         const totalCount = Number(data?.totalCount ?? data?.pagination?.totalCount);
-        const pageNo = Number(data?.pageNo ?? data?.pagination?.pageNo ?? accountStatusPageNo.value);
-        const pageSize = Number(data?.pageSize ?? data?.pagination?.pageSize ?? accountStatusPageSize.value);
-        accountStatusPageNo.value = pageNo;
-        accountStatusPageSize.value = pageSize;
+        const pageNo = Number(data?.pageNo ?? data?.pagination?.pageNo ?? reportPageNo.value);
+        const pageSize = Number(data?.pageSize ?? data?.pagination?.pageSize ?? reportPageSize.value);
+        reportPageNo.value = pageNo;
+        reportPageSize.value = pageSize;
         const rows = Array.isArray(data?.rows)
           ? data.rows
           : Array.isArray(data?.data)
@@ -906,46 +855,16 @@ const generateReport = async () => {
   }
 };
 
-const loadSubscriberAccountStatusTablePage = async () => {
-  if (!activeAccountStatusRequest.value || !activeReportData.value || !addReportBreakdown.value) return;
-
-  const previousPageNo = activeReportData.value.pagination?.pageNo ?? 1;
-  isLoadingReportTable.value = true;
-  try {
-    const page = await generateSubscriberAccountStatusTableReport({
-      ...activeAccountStatusRequest.value,
-      pageNo: accountStatusPageNo.value,
-      pageSize: accountStatusPageSize.value,
-      addReportBreakdown: true,
-    });
-    activeReportData.value = { ...activeReportData.value, ...page };
-  } catch (error) {
-    console.error('Error loading subscriber account status table page:', error);
-    accountStatusPageNo.value = previousPageNo;
-    $toast?.error?.('Unable to load the report breakdown page.');
-  } finally {
-    isLoadingReportTable.value = false;
-  }
-};
-
 const changeReportPage = async (pageNo: number) => {
   if (!activeReportData.value?.pagination || pageNo < 1 || pageNo > activeReportData.value.pagination.totalPages) return;
-  accountStatusPageNo.value = pageNo;
-  if (selectedReport.value?.id === 'subscriber_account_status') {
-    await loadSubscriberAccountStatusTablePage();
-    return;
-  }
+  reportPageNo.value = pageNo;
   await generateReport();
 };
 
 const changeReportPageSize = async (event: Event) => {
   const target = event.target as HTMLSelectElement;
-  accountStatusPageSize.value = Number(target.value) || 5;
-  accountStatusPageNo.value = 1;
-  if (selectedReport.value?.id === 'subscriber_account_status') {
-    await loadSubscriberAccountStatusTablePage();
-    return;
-  }
+  reportPageSize.value = Number(target.value) || 5;
+  reportPageNo.value = 1;
   await generateReport();
 };
 

@@ -265,7 +265,7 @@ CREATE INDEX IF NOT EXISTS idx_support_tickets_status_priority
 
 -- -----------------------------------------------------------------------------
 -- 13. [P2 - Performance] Create `daily_platform_kpi_snapshots` Populated Nightly by Quartz Scheduler
--- Domain: Executive Rollup & Performance | Impacts: sales_revenue, subscription_renewals, subscriber_demographics, newspaper_engagement, partner_api_usage
+-- Domain: Executive Rollup & Performance | Impacts: sales_revenue, subscription_renewals, newspaper_engagement, partner_api_usage
 -- -----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.daily_platform_kpi_snapshots (
     snapshot_date DATE PRIMARY KEY,

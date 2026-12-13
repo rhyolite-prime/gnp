@@ -1,5 +1,5 @@
 import type { BaseApiResponse } from '~/models';
-import type { CommercialPartnerDirectoryReport, NewspaperEditionPerformanceReport, NewspaperEngagementReport, PartnerApiUsageReport, PartnerInvoiceReport, PartnerQuotaReport, PartnerSubscriberEngagementReport, PlanDistributionReport, SubscriberAccountStatusReport, SubscriberAccountStatusTablePage, SubscriberRetentionCohortsReport } from '~/models/reports';
+import type { CommercialPartnerDirectoryReport, NewspaperEditionPerformanceReport, NewspaperEngagementReport, PartnerApiUsageReport, PartnerInvoiceReport, PartnerQuotaReport, PartnerSubscriberEngagementReport, PlanDistributionReport, SubscriberRetentionCohortsReport } from '~/models/reports';
 import { getMockReportData, MOCK_PARTNERS_LIST } from '~/mocks/reports/index.js';
 
 export interface ReportFilterDto {
@@ -10,15 +10,13 @@ export interface ReportFilterDto {
   newspaperIds?: string[];
   status?: string;
   plan?: string;
-  /** Subscription plan listing ID, used by subscriber account status, distribution, and retention reports. */
+  /** Subscription plan listing ID, used by plan distribution and retention reports. */
   planId?: string | null;
   channel?: string;
   /** Include chart blocks in the rendered report (client-side presentation toggle). */
   includeCharts?: boolean;
   pageNo?: number;
   pageSize?: number;
-  /** Whether the subscriber-account report should include table columns, rows, and pagination. */
-  addReportBreakdown?: boolean;
 }
 
 /**
@@ -56,53 +54,6 @@ export const generateSubscriptionExpiryReport = async (dto: ReportFilterDto) => 
 export const generateSingleCopyFunnelReport = async (dto: ReportFilterDto) => getMockReportData('single_copy_paywall_funnel', dto);
 
 // 2. User & Subscriber
-export const generateSubscriberDemographicsReport = async (dto: ReportFilterDto) => getMockReportData('subscriber_demographics', dto);
-
-const buildSubscriberAccountStatusRequestBody = (dto: ReportFilterDto) => ({
-  partnerId: dto.partnerId ?? null,
-  startDate: dto.startDate,
-  endDate: dto.endDate,
-  planId: dto.planId ?? null,
-  pageNo: dto.pageNo,
-  pageSize: dto.pageSize,
-  addReportBreakdown: dto.addReportBreakdown ?? false,
-});
-
-export const generateSubscriberAccountStatusReport = async (dto: ReportFilterDto): Promise<SubscriberAccountStatusReport> => {
-  const response = await gnpAdminUserHttpClient<BaseApiResponse<SubscriberAccountStatusReport>>(
-    'reports/subscriber-account-status',
-    '',
-    {
-      method: 'post',
-      body: buildSubscriberAccountStatusRequestBody(dto),
-    },
-  );
-
-  if (!response?.success || !response.result) {
-    throw new Error(response?.message || 'Unable to generate subscriber account status report');
-  }
-
-  return response.result;
-};
-
-/** Fetches only one subscriber-account table page after the initial report request. */
-export const generateSubscriberAccountStatusTableReport = async (dto: ReportFilterDto): Promise<SubscriberAccountStatusTablePage> => {
-  const response = await gnpAdminUserHttpClient<BaseApiResponse<SubscriberAccountStatusTablePage>>(
-    'reports/subscriber-account-status/table',
-    '',
-    {
-      method: 'post',
-      body: buildSubscriberAccountStatusRequestBody(dto),
-    },
-  );
-
-  if (!response?.success || !response.result) {
-    throw new Error(response?.message || 'Unable to load subscriber account status report breakdown');
-  }
-
-  return response.result;
-};
-
 export const generatePlanDistributionReport = async (dto: ReportFilterDto): Promise<PlanDistributionReport> => {
   const response = await gnpAdminUserHttpClient<BaseApiResponse<PlanDistributionReport>>(
     'reports/plan-distribution',
@@ -164,7 +115,7 @@ export const generateNewspaperEngagementReport = async (dto: ReportFilterDto): P
 
   return response.result;
 };
-export const generateContentInventoryReport = async (dto: ReportFilterDto) => getMockReportData('content_inventory', dto);
+export const generateContentInventoryReport = async () => getMockReportData('content_inventory', {});
 export const generateNewspaperEditionPerformanceReport = async (dto: ReportFilterDto): Promise<NewspaperEditionPerformanceReport> => {
   const response = await gnpAdminUserHttpClient<BaseApiResponse<NewspaperEditionPerformanceReport>>(
     'reports/edition-performance',

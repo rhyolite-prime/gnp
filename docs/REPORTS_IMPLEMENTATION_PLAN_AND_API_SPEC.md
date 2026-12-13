@@ -14,11 +14,11 @@
    - [1.3 Critical Bugs to Fix First in Existing `gnp-api` Code](#13-critical-bugs-to-fix-first-in-existing-gnp-api-code)
    - [1.4 Database Schema Migrations Required (`ALTER TABLE` + New Tables)](#14-database-schema-migrations-required-alter-table--new-tables)
    - [1.5 Six-Phase Backend Rollout & Frontend Cutover Plan](#15-six-phase-backend-rollout--frontend-cutover-plan)
-2. [Part II — Complete Request Parameters & Response Payload Contracts (All 30 Endpoints)](#part-ii--complete-request-parameters--response-payload-contracts-all-30-endpoints)
+2. [Part II — Complete Request Parameters & Response Payload Contracts (All 28 Endpoints)](#part-ii--complete-request-parameters--response-payload-contracts-all-30-endpoints)
    - [2.1 Standard API Envelope & Common TypeScript / JSON Contracts](#21-standard-api-envelope--common-typescript--json-contracts)
    - [2.2 Exact Chart Object Schemas Consumed by Apache ECharts (`utils/reportChartOption.js`)](#22-exact-chart-object-schemas-consumed-by-apache-echarts-utilsreportchartoptionjs)
    - [2.3 Group 1: Revenue & Financial Endpoints (7 Reports + Invoice Email Dispatch)](#23-group-1-revenue--financial-endpoints-7-reports--invoice-email-dispatch)
-   - [2.4 Group 2: User & Subscriber Endpoints (4 Reports)](#24-group-2-user--subscriber-endpoints-4-reports)
+   - [2.4 Group 2: User & Subscriber Endpoints (2 Reports)](#24-group-2-user--subscriber-endpoints-2-reports)
    - [2.5 Group 3: Content & Newspaper Endpoints (4 Reports)](#25-group-3-content--newspaper-endpoints-4-reports)
    - [2.6 Group 4: Commercial Partner B2B Endpoints (3 Reports + Partner Directory)](#26-group-4-commercial-partner-b2b-endpoints-3-reports--partner-directory)
    - [2.7 Group 5: Marketing & Campaigns Endpoints (5 Reports)](#27-group-5-marketing--campaigns-endpoints-5-reports)
@@ -40,7 +40,7 @@ Although `/admin/reports` renders all 30 reports through a unified, clean report
 |---|---|---|---|
 | **A. Financial & Ledger Time-Series** | `sales_revenue`, `payment_transactions`, `subscription_renewals`, `coupon_usage`, `affiliate_payout_reconciliation` | `stacked_bar`, `bar_line`, `donut`, `horizontal_bar` + currency ledger table | `NUMERIC(14,2)` aggregation in SQL (never `FLOAT`), `DATE_TRUNC('day'\|'month', paid_at)` bucketing, parallel window comparison (`[startDate - N days, startDate - 1 day]`) for `changePct`, composite indexes on `(paid_at, status)`. |
 | **B. Printable B2B Statutory Tax Invoice** | `partner_invoices` + `partner-invoice-email` | Custom printable A4 `INVOICE` sheet + `stacked_bar` + `donut` + `jsPDF` export | Deterministic invoice number (`INV-GNP-YYYY-NNNN`), seat count × contracted rate + overage line items, exact Ghana statutory tax formula (`totalDue = subtotal + vat(15%) + getflNhil(5%) - discount`), async SMTP HTML dispatch. |
-| **C. Conversion Funnels & Cohort Matrices** | `single_copy_paywall_funnel`, `subscriber_retention_cohorts`, `subscriber_demographics`, `plan_distribution` | `funnel`, `heatmap`, `stacked_bar`, `donut` | Conditional `COUNT(DISTINCT session_id) FILTER (WHERE stage = ...)` SQL funnel steps; self-joined monthly signup cohort CTE outputting `[monthOffset, cohortIndex, pct]` triples for Apache ECharts `heatmap`. |
+| **C. Conversion Funnels & Cohort Matrices** | `single_copy_paywall_funnel`, `subscriber_retention_cohorts`, `plan_distribution` | `funnel`, `heatmap`, `stacked_bar`, `donut` | Conditional `COUNT(DISTINCT session_id) FILTER (WHERE stage = ...)` SQL funnel steps; self-joined monthly signup cohort CTE outputting `[monthOffset, cohortIndex, pct]` triples for Apache ECharts `heatmap`. |
 | **D. Content, OCR Pipeline & AI RAG Telemetry** | `newspaper_engagement`, `newspaper_edition_performance`, `content_inventory`, `multimedia_originals_performance`, `archive_rag_intelligence`, `institutional_archive_credits`, `games_engagement_retention` | Partner quota cards + `bar_line`, `area_line`, `horizontal_bar`, `donut`, `funnel` | Timestamped read/purchase joins (`reading_history` + `edition_sales_ledger`) instead of mutable row counters; `pgvector` similarity telemetry (`AVG(1 - (q <=> emb))`); institutional credit ledger running balances. |
 | **E. Multi-Channel Attribution & Push Telemetry** | `campaign_performance`, `affiliate_performance`, `push_notification_analytics` | `bar_line`, `horizontal_bar`, `donut` | Unified channel filter (`email \| sms \| push`); referral click-to-paid conversion join (`affiliate_referral_clicks` $\rightarrow$ `affiliate_commissions`); W3C VAPID broadcast delivery & click-through aggregation. |
 | **F. Point-in-Time Posture, Audit & SLA Reports** | `partner_engagement`, `partner_quota`, `partner_api_usage`, `admin_roles`, `api_key_audit`, `security_audit_logs`, `support_tickets_sla` | `stacked_bar`, `bar_line`, `horizontal_bar`, `donut` + badge tables | Live relational joins for current state (`admin_roles`, `partner_quota`, `api_key_audit`); PostgreSQL ordered-set aggregates (`PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY latency_ms)` and `PERCENTILE_CONT(0.50)` median reply minutes). |
@@ -76,7 +76,6 @@ struct ReportFilterDto {
     std::optional<std::string> channel;           // "email" | "sms" | "push" (omits "all")
     int pageNo = 1;
     int pageSize = 100;
-    std::optional<bool> addReportBreakdown;  // Subscriber account status only
 
     static ReportFilterDto fromRequest(const drogon::HttpRequestPtr& req);
 };
@@ -178,8 +177,8 @@ Because `services/reports.ts` encapsulates **every single report behind its own 
 | Phase | Deliverables | Reports Unlocked |
 |---|---|---|
 | **Phase 0 — Foundation & Bug Fixes (Days 1–2)** | Land `ReportFilterDto`, `ReportResponseBuilder`, fix all 5 existing `gnp-api` bugs, run `ALTER TABLE` statements on `payments`, `user_subscriptions`, `ingestion_jobs`, `commercial_partner_api_keys`. | Unblocks all downstream phases + fixes live Partner Invoice email & totals immediately. |
-| **Phase 1 — Zero-New-Table Core Reports (Days 3–6)** | Implement all reports powered purely by **already existing tables** (`payments`, `users`, `user_profiles`, `countries`, `user_subscriptions`, `subscription_plans`, `publications`, `newspapers`, `magazines`, `articles`, `commercial_partners`, `commercial_partner_sub_accounts`, `commercial_partner_api_logs`, `commercial_partner_api_keys`, `coupons`, `coupon_redemptions`, `affiliate_payouts`, `puzzles`, `puzzle_attempts`, `admin_users`, `roles`). | **Core endpoints live immediately:** `sales_revenue`, `revenue_by_publication`, `payment_transactions`, `partner_invoices`, `partner-invoice-email`, `subscriber_demographics`, `plan_distribution`, `newspaper_engagement`, `newspaper_edition_performance`, `content_inventory`, `partner_engagement`, `partner_quota`, `partner_api_usage`, `coupon_usage`, `affiliate_payout_reconciliation`, `games_engagement_retention`, `admin_roles`, `api_key_audit`. |
-| **Phase 2 — Lifecycle, Funnel & Attribution Tables (Days 7–10)** | Create & instrument `subscription_lifecycle_events`, `edition_sales_ledger`, `campaign_recipient_events`, `affiliate_referral_clicks` hooks inside `PaymentService`, `SubscriptionService`, `CampaignService`, `AffiliateService`. | **7 endpoints live:** `subscription_renewals`, `subscription_expiry_renewals`, `subscriber_account_status`, `single_copy_paywall_funnel`, `subscriber_retention_cohorts`, `campaign_performance`, `affiliate_performance`. |
+| **Phase 1 — Zero-New-Table Core Reports (Days 3–6)** | Implement all reports powered purely by **already existing tables** (`payments`, `users`, `user_profiles`, `countries`, `user_subscriptions`, `subscription_plans`, `publications`, `newspapers`, `magazines`, `articles`, `commercial_partners`, `commercial_partner_sub_accounts`, `commercial_partner_api_logs`, `commercial_partner_api_keys`, `coupons`, `coupon_redemptions`, `affiliate_payouts`, `puzzles`, `puzzle_attempts`, `admin_users`, `roles`). | **Core endpoints live immediately:** `sales_revenue`, `revenue_by_publication`, `payment_transactions`, `partner_invoices`, `partner-invoice-email`, `plan_distribution`, `newspaper_engagement`, `newspaper_edition_performance`, `content_inventory`, `partner_engagement`, `partner_quota`, `partner_api_usage`, `coupon_usage`, `affiliate_payout_reconciliation`, `games_engagement_retention`, `admin_roles`, `api_key_audit`. |
+| **Phase 2 — Lifecycle, Funnel & Attribution Tables (Days 7–10)** | Create & instrument `subscription_lifecycle_events`, `edition_sales_ledger`, `campaign_recipient_events`, `affiliate_referral_clicks` hooks inside `PaymentService`, `SubscriptionService`, `CampaignService`, `AffiliateService`. | **6 endpoints live:** `subscription_renewals`, `subscription_expiry_renewals`, `single_copy_paywall_funnel`, `subscriber_retention_cohorts`, `campaign_performance`, `affiliate_performance`. |
 | **Phase 3 — Push, Multimedia, Archives & Governance Tables (Days 11–14)** | Create & instrument `web_push_subscriptions`, `push_broadcasts`, `audios`, `media_playback_events`, `archive_search_and_rag_logs`, `institutional_archive_accounts`, `archive_credit_transactions`, `security_audit_logs`, `support_tickets`. | **7 endpoints live:** `push_notification_analytics` (+ Push Studio `/api/v1/push/*`), `multimedia_originals_performance`, `archive_rag_intelligence`, `institutional_archive_credits`, `security_audit_logs`, `support_tickets_sla`. |
 | **Phase 4 — Performance Hardening & Caching (Days 15–16)** | Enable composite indexes, Redis 120s query cache, and midnight cron writing to `daily_platform_kpi_snapshots`. | Sub-50ms p95 across 1-year date windows. |
 | **Phase 5 — Frontend Cutover (`services/reports.ts`, Day 17)** | Replace each `getMockReportData(...)` call in `services/reports.ts` with `const res = await apiPost('/reports/<slug>', dto); return res.result;` behind runtime flag or per-endpoint cutover. | **Zero changes needed in `pages/admin/reports/index.vue` or `utils/reportChartOption.js`!** |
@@ -210,17 +209,16 @@ All report endpoints accept `POST /api/v1/reports/<slug>` with JSON body (recomm
 interface ReportFilterDto {
   startDate?: string;       // ISO date "YYYY-MM-DD", e.g. "2026-09-23"
   endDate?: string;         // ISO date "YYYY-MM-DD", e.g. "2026-10-22"
-  partnerId?: string;       // Commercial partner ID, e.g. "p-mtn-001" or UUID (required ONLY for partner-invoices)
+  partnerId?: string | null; // Optional commercial partner filter; required for partner-invoices
   status?: string;          // "active" | "inactive" | "pending" (omit or ignore if "all")
   plan?: string;            // Legacy plan code filters
   planId?: string | null;   // Subscription plan UUID; null means all plans
   channel?: string;         // "email" | "sms" | "push" (omit or ignore if "all")
   publicationId?: string;   // Optional publication UUID filter
-  addReportBreakdown?: boolean; // Subscriber account status: include paginated breakdown table
 }
 ```
 
-### Standard Report `result` Payload Schema (Used by 29 of 30 Reports)
+### Standard Report `result` Payload Schema (Used by 27 of 28 Reports)
 ```ts
 interface StandardReportPayload {
   endpoint: string;                // Canonical API path, e.g. "/api/v1/reports/sales-revenue"
@@ -650,31 +648,9 @@ interface PartnerQuotaSummary {
 
 ---
 
-## 2.4 Group 2: User & Subscriber Endpoints (4 Reports)
+## 2.4 Group 2: User & Subscriber Endpoints (2 Reports)
 
-### Endpoint 2.1 — Subscriber Demographics & Status
-- **Method & URL:** `POST /api/v1/reports/subscriber-demographics`
-- **Frontend Caller:** `generateSubscriberDemographicsReport(dto)`
-- **PostgreSQL Tables:** `users`, `user_profiles`, `countries`, `user_subscriptions`
-- **Request Params:** `{ "startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD", "status": "active" | "inactive" | "pending" }`
-- **Response `result` Payload:**
-  - `summary`: `totalRegistered` (`number`), `activeAccounts` (`number`), `diasporaSharePct` (`percent`), `verifiedEmailsPct` (`percent`)
-  - `charts`: `signups_monthly_growth` (`stacked_bar`, `span: "full"`), `readers_by_country_bar` (`horizontal_bar`), `account_status_donut` (`donut`)
-  - `rows[]` schema:
-    ```json
-    {
-      "country": "Ghana (Greater Accra & Ashanti)",
-      "totalUsers": 18720,
-      "paidSubscribers": 9840,
-      "activePct": 86.4,
-      "primaryAuth": "Email + OTP / Google",
-      "status": "Active"
-    }
-    ```
-
----
-
-### Endpoint 2.2 — Subscription Plan Distribution
+### Endpoint 2.1 — Subscription Plan Distribution
 - **Method & URL:** `POST /api/v1/reports/plan-distribution`
 - **Frontend Caller:** `generatePlanDistributionReport(dto)`
 - **PostgreSQL Tables:** `user_subscriptions`, `subscription_plans`, `commercial_partner_sub_accounts`
@@ -742,7 +718,7 @@ interface PartnerQuotaSummary {
 
 ---
 
-### Endpoint 2.3 — Subscriber Retention Cohorts *(New Suggested Report)*
+### Endpoint 2.2 — Subscriber Retention Cohorts *(New Suggested Report)*
 - **Method & URL:** `POST /api/v1/reports/subscriber-retention-cohorts`
 - **Frontend Caller:** `generateSubscriberRetentionReport(dto)`
 - **PostgreSQL Tables:** `user_subscriptions`, `subscription_lifecycle_events` *(new)*, `payments`
@@ -760,62 +736,6 @@ interface PartnerQuotaSummary {
       "ltvGhs": 412.5
     }
     ```
-
----
-
-### Endpoint 2.4 — Subscriber Account Status *(New Suggested Report)*
-- **Method & URL:** `POST /api/v1/reports/subscriber-account-status`
-- **Frontend Caller:** `generateSubscriberAccountStatusReport(dto)`
-- **PostgreSQL Tables:** `users`, `user_subscriptions`, `subscription_plans`, `payments`, `subscription_lifecycle_events` *(new)*
-- **Request body:**
-  ```json
-  {
-    "partnerId": "<commercial_partners.id> | null",
-    "startDate": "YYYY-MM-DD",
-    "endDate": "YYYY-MM-DD",
-    "planId": "<subscription_plans.id> | null",
-    "pageNo": 1,
-    "pageSize": 5,
-    "addReportBreakdown": true
-  }
-  ```
-  `partnerId: null` means all partners; otherwise it scopes results to the selected commercial partner. `planId: null` means all plans. The UI obtains partner IDs from the partner directory and plan IDs and labels from the same `admin/get-all-subscription-plans` listing used by `/admin/subscription-plans`. The date range includes subscriptions whose active interval overlaps the selected window (`startedOn <= endDate` and `expiresOn >= startDate`). There is intentionally no account-status request filter; active/expired status is reported as data. The `renewedWithinWindow` KPI uses a fixed 30-day lookback. When `addReportBreakdown` is `false`, return the summary and charts without table fields; when `true`, include the table columns, first page of rows, and pagination metadata.
-- **Response `result` payload (the frontend renders this shape directly):**
-  ```json
-  {
-    "summary": [
-      { "key": "activeAccounts", "label": "Active Subscription Accounts", "value": 4218, "format": "number", "changePct": 3.2 },
-      { "key": "expiredAccounts", "label": "Expired Subscription Accounts", "value": 638, "format": "number", "changePct": -5.4 },
-      { "key": "renewedWithinWindow", "label": "Renewed (Last 30 Days)", "value": 512, "format": "number", "changePct": 6.8 },
-      { "key": "renewalRatePct", "label": "Renewal Rate", "value": 82.6, "format": "percent", "changePct": 2.4 }
-    ],
-    "charts": [
-      { "id": "account_status_split", "title": "Account & Subscription Split", "type": "donut", "items": [{ "name": "Active Subscription", "value": 4218 }, { "name": "Expired Subscription", "value": 638 }] },
-      { "id": "renewals_within_window", "title": "Renewals Within Lookback Windows", "type": "horizontal_bar", "labels": ["Last 7 Days", "Last 30 Days", "Last 60 Days", "Last 90 Days"], "series": [{ "name": "Subscriptions Renewed", "data": [128, 512, 968, 1420] }] },
-      { "id": "active_vs_expired_trend", "title": "Active vs Expired Accounts by Month", "type": "bar_line", "span": "full", "labels": ["May", "Jun", "Jul", "Aug", "Sep", "Oct"], "series": [{ "name": "Active", "type": "bar", "data": [3820, 3912, 3996, 4078, 4152, 4218] }, { "name": "Expired", "type": "bar", "data": [742, 716, 694, 672, 654, 638] }, { "name": "Renewal Rate", "type": "line", "yAxisIndex": 1, "data": [79.2, 79.8, 80.4, 81.1, 81.9, 82.6] }]
-    ],
-    "columns": [
-      { "key": "account", "label": "Account", "format": "text" },
-      { "key": "email", "label": "Email", "format": "text" },
-      { "key": "plan", "label": "Plan", "format": "text" },
-      { "key": "status", "label": "Status", "format": "badge" },
-      { "key": "billingCycle", "label": "Billing", "format": "text" },
-      { "key": "startedOn", "label": "Started", "format": "date" },
-      { "key": "expiresOn", "label": "Expires", "format": "date" },
-      { "key": "lastRenewalOn", "label": "Last Renewal", "format": "date" },
-      { "key": "daysSinceRenewal", "label": "Days Since Renewal", "align": "right", "format": "number" }
-    ],
-    "rows": [
-      { "account": "Ama Serwaa Mensah", "email": "ama.mensah@example.com.gh", "plan": "Premium All-6 Publications", "status": "active", "billingCycle": "Monthly", "startedOn": "2026-09-28", "expiresOn": "2026-10-28", "lastRenewalOn": "2026-10-20", "daysSinceRenewal": 3 },
-      { "account": "Kwame Boateng", "email": "kwame.boateng@example.com.gh", "plan": "Standard", "status": "active", "billingCycle": "Monthly", "startedOn": "2026-10-01", "expiresOn": "2026-10-31", "lastRenewalOn": "2026-10-12", "daysSinceRenewal": 11 },
-      { "account": "Efua Nyarko", "email": "e.nyarko@glaghana.org", "plan": "Corporate", "status": "active", "billingCycle": "Annual", "startedOn": "2026-08-15", "expiresOn": "2026-11-15", "lastRenewalOn": "2026-09-30", "daysSinceRenewal": 23 },
-      { "account": "Yaw Ofori-Atta", "email": "y.ofori-att@mogep.gov.gh", "plan": "Corporate", "status": "active", "billingCycle": "Annual", "startedOn": "2025-11-01", "expiresOn": "2026-10-30", "lastRenewalOn": "2026-08-19", "daysSinceRenewal": 65 },
-      { "account": "Abena Asare", "email": "abena.asare@glaghana.org", "plan": "Standard", "status": "active", "billingCycle": "Monthly", "startedOn": "2026-08-20", "expiresOn": "2026-10-24", "lastRenewalOn": "2026-10-19", "daysSinceRenewal": 4 }
-    ],
-    "pagination": { "pageNo": 1, "pageSize": 5, "totalCount": 7, "totalPages": 2 }
-  }
-  ```
-  `rows` contains only the requested page; `totalCount` and `totalPages` describe the full filtered result. After the initial report request, pagination fetches rows from `POST /api/v1/reports/subscriber-account-status/table`, using the same filters and `addReportBreakdown: true` with the updated `pageNo` / `pageSize`. The table endpoint returns `{ "columns": [...], "rows": [...], "pagination": { "pageNo": 2, "pageSize": 5, "totalCount": 7, "totalPages": 2 } }`. Keep the response fields stable so the frontend and backend share this contract.
 
 ---
 
@@ -837,9 +757,9 @@ interface PartnerQuotaSummary {
 
 ### Endpoint 3.2 — Content Inventory Status
 - **Method & URL:** `POST /api/v1/reports/content-inventory`
-- **Frontend Caller:** `generateContentInventoryReport(dto)`
+- **Frontend Caller:** `generateContentInventoryReport()`
 - **PostgreSQL Tables:** `publications`, `newspapers`, `magazines`, `articles`
-- **Request Params:** `{ "status": "active" | "inactive" | "pending" }`
+- **Request Params:** `{}`
 - **Response `result` Payload:**
   - `summary`: `totalIssuesCataloged` (`number`), `extractedArticles` (`number`), `magazinesCount` (`number`), `ocrReadyPct` (`percent`)
   - `charts`: `catalog_by_publication` (`horizontal_bar`), `inventory_status_donut` (`donut`)
@@ -1334,12 +1254,10 @@ Rendered directly inside `/admin/push-notifications` (`fetchPushDashboard()` in 
 | 6 | Financial | `subscription_renewals` | `POST /api/v1/reports/subscription-renewals` | `startDate`, `endDate` | Phase 2 |
 | 7 | Financial *(New)* | `subscription_expiry_renewals` | `POST /api/v1/reports/subscription-expiry-renewals` | `startDate`, `endDate`, `plan` | Phase 2 |
 | 8 | Financial *(New)* | `single_copy_paywall_funnel` | `POST /api/v1/reports/single-copy-paywall-funnel` | `startDate`, `endDate` | Phase 2 |
-| 9 | Users | `subscriber_demographics` | `POST /api/v1/reports/subscriber-demographics` | `startDate`, `endDate`, `status` | Phase 1 |
-| 10 | Users *(New)* | `subscriber_account_status` | `POST /api/v1/reports/subscriber-account-status` + `/table` | `partnerId`, `startDate`, `endDate`, `planId`, `pageNo`, `pageSize`, `addReportBreakdown` | Phase 2 |
 | 11 | Users | `plan_distribution` | `POST /api/v1/reports/plan-distribution` | `plan` | Phase 1 |
 | 12 | Users *(New)* | `subscriber_retention_cohorts` | `POST /api/v1/reports/subscriber-retention-cohorts` | `startDate`, `endDate`, `planId` | Phase 2 |
 | 13 | Content | `newspaper_engagement` | `POST /api/v1/reports/newspaper-engagement` | `startDate`, `endDate` | Phase 1 |
-| 14 | Content | `content_inventory` | `POST /api/v1/reports/content-inventory` | `status` | Phase 1 |
+| 14 | Content | `content_inventory` | `POST /api/v1/reports/content-inventory` | *(none)* | Phase 1 |
 | 15 | Content | `newspaper_edition_performance` | `POST /api/v1/reports/edition-performance` | `startDate`, `endDate`, `newspaperIds` | Phase 1 |
 | 16 | Content *(New)* | `multimedia_originals_performance` | `POST /api/v1/reports/multimedia-originals-performance` | `startDate`, `endDate` | Phase 3 |
 | 17 | Partners *(Lookup)* | `commercial_partners` | `GET /api/v1/commercial-partners` | `pageNo`, `pageSize` | Phase 1 (Existing) |

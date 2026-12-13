@@ -33,10 +33,8 @@ export const MOCK_REPORT_GROUPS = [
   {
     id: 'users',
     title: 'User & Subscriber',
-    description: 'Analyze user demographics, account statuses, and plan distributions.',
+    description: 'Review subscription plan mix and subscriber retention trends.',
     reports: [
-      { id: 'subscriber_demographics', name: 'Subscriber Demographics & Status', description: 'Summary of all registered users and their account states.', parameters: ['status', 'dateRange'] },
-      { id: 'subscriber_account_status', name: 'Subscriber Account Status', description: 'Active and expired subscription accounts, with renewal activity for a selected date range, plan, and partner.', parameters: ['partner', 'dateRange', 'plan'] },
       { id: 'plan_distribution', name: 'Subscription Plan Distribution', description: 'Compare subscriber counts and monthly revenue by subscription plan over a selected date range.', parameters: ['dateRange', 'plan'] },
       { id: 'subscriber_retention_cohorts', name: 'Subscriber Retention Cohorts', description: 'Month-over-month retention cohorts and lifetime value.', parameters: ['dateRange', 'plan'] },
     ],
@@ -47,7 +45,7 @@ export const MOCK_REPORT_GROUPS = [
     description: 'Monitor publication engagement, sales, and catalog inventory.',
     reports: [
       { id: 'newspaper_engagement', name: 'Newspaper Engagement & Sales', description: 'Metrics on individual publications views and sales.', parameters: ['dateRange'] },
-      { id: 'content_inventory', name: 'Content Inventory Status', description: 'Overview of the newspaper catalog (Archived, Published, etc).', parameters: ['status'] },
+      { id: 'content_inventory', name: 'Content Inventory Status', description: 'Overview of the newspaper catalog (Archived, Published, etc).', parameters: [] },
       { id: 'newspaper_edition_performance', name: 'Newspaper Edition Performance', description: 'Analyze edition reads, readership, completion, and session behavior for selected newspapers.', parameters: ['dateRange', 'newspapers'] },
       { id: 'multimedia_originals_performance', name: 'Multimedia & Originals Performance', description: 'Video documentaries, podcasts, audio briefings, and Originals longform.', parameters: ['dateRange'] },
     ],
@@ -136,14 +134,6 @@ export function getMockReportData(reportIdOrSlug, params = {}) {
           return false;
         }
       }
-      if (resolvedId === 'subscriber_account_status' && params.startDate && params.endDate) {
-        // Include subscriptions whose active interval overlaps the selected report window.
-        const startedOn = row.startedOn || row.startDate;
-        const expiresOn = row.expiresOn || row.endDate;
-        if ((startedOn && startedOn > params.endDate) || (expiresOn && expiresOn < params.startDate)) {
-          return false;
-        }
-      }
       if (params.channel && params.channel !== 'all') {
         if (row.channel && String(row.channel).toLowerCase() !== String(params.channel).toLowerCase()) {
           return false;
@@ -151,16 +141,6 @@ export function getMockReportData(reportIdOrSlug, params = {}) {
       }
       return true;
     });
-  }
-
-  if (resolvedId === 'subscriber_account_status') {
-    const allRows = clone.rows || [];
-    const pageSize = Math.max(1, Number(params.pageSize) || 10);
-    const totalCount = allRows.length;
-    const totalPages = Math.ceil(totalCount / pageSize);
-    const pageNo = Math.min(Math.max(1, Number(params.pageNo) || 1), Math.max(totalPages, 1));
-    clone.rows = allRows.slice((pageNo - 1) * pageSize, pageNo * pageSize);
-    clone.pagination = { pageNo, pageSize, totalCount, totalPages };
   }
 
   return clone;
