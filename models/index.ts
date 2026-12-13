@@ -695,6 +695,7 @@ export interface UserAccountMetaData {
   subscriptions: [];
   transactions: [];
   bioData: BioData;
+  hasPasskeys: boolean;
 }
 
 

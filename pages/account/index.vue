@@ -154,13 +154,13 @@
 
           <!-- Express Login (Passkey) -->
           <div id="express-login" class="bg-white rounded-lg shadow p-6" :class="setupExpressLogin ? 'ring-2 ring-red-500 ring-offset-4' : ''">
-            <p v-if="setupExpressLogin && !hasPasskey" role="status" class="mb-4 rounded-lg bg-red-50 p-3 text-sm leading-6 text-red-800">You opted in to Express Login. Select Enable Express Login below and confirm with your device security to finish setup. You can also skip this step.</p>
+            <p v-if="setupExpressLogin && !userMetaData?.hasPasskeys" role="status" class="mb-4 rounded-lg bg-red-50 p-3 text-sm leading-6 text-red-800">You opted in to Express Login. Select Enable Express Login below and confirm with your device security to finish setup. You can also skip this step.</p>
             <h2 class="text-xl font-semibold text-gray-900 mb-4 flex items-center">
               <ScanFace class="w-5 h-5 mr-2 text-red-600" />
               Express Login
             </h2>
             
-            <div v-if="hasPasskey" class="bg-green-50 border border-green-200 rounded-md p-4 mb-4">
+            <div v-if="userMetaData?.hasPasskeys" class="bg-green-50 border border-green-200 rounded-md p-4 mb-4">
               <div class="flex">
                 <div class="flex-shrink-0">
                   <CheckCircle class="h-5 w-5 text-green-400" />
@@ -190,6 +190,36 @@
                 </span>
                 <span v-else>Enable Express Login</span>
               </button>
+            </div>
+          </div>
+
+          <div
+            v-if="showPasskeySuccessModal"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="passkey-success-title"
+            @click.self="showPasskeySuccessModal = false"
+          >
+            <div class="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+              <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-green-100">
+                <CheckCircle class="h-6 w-6 text-green-600" aria-hidden="true" />
+              </div>
+              <h2 id="passkey-success-title" class="mt-4 text-center text-lg font-semibold text-gray-900">
+                Express Login enabled successfully!
+              </h2>
+              <p class="mt-2 text-center text-sm text-gray-600">
+                You can now use your device security to sign in securely.
+              </p>
+              <div class="mt-6 flex justify-center">
+                <button
+                  type="button"
+                  class="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+                  @click="showPasskeySuccessModal = false"
+                >
+                  Done
+                </button>
+              </div>
             </div>
           </div>
 
@@ -426,7 +456,7 @@ const accountRoute = useRoute();
 const setupExpressLogin = computed(() => accountRoute.query.setupExpressLogin === '1');
 const authStore = useBasicAuthStore();
 const { register, isBiometricsAvailable } = useBiometrics();
-const hasPasskey = ref(false);
+const showPasskeySuccessModal = ref(false);
 // State
 const isLoadingProfile = ref(true);
 const userMetaData = ref<UserAccountMetaData | null>(null);
@@ -614,9 +644,9 @@ async function handleEnablePasskey() {
     const result = await registerBiometric(credential, userModel.id);
     
     if (result.success) {
-      // Refresh profile to show "Enabled" state
-      hasPasskey.value = true;
-      alert("Express Login enabled successfully!");
+      // Refresh account metadata so the API remains the source of truth for passkey status.
+      await fetchUserMetaData();
+      showPasskeySuccessModal.value = true;
     } else {
       throw new Error(result.message || "Registration failed on server.");
     }
