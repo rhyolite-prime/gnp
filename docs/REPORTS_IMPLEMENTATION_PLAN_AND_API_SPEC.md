@@ -982,7 +982,7 @@ interface PartnerQuotaSummary {
 - **Method & URL:** `POST /api/v1/reports/partner-api-usage`
 - **Frontend Caller:** `generatePartnerApiUsageReport(dto)`
 - **PostgreSQL Tables:** `commercial_partner_api_logs`, `commercial_partner_api_keys`, `commercial_partners`
-- **Request Params:** `{ "startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD" }`
+- **Request Params:** `{ "partnerId": "<partner-id>" | null, "startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD" }` (`partnerId` is optional; `null` includes all partners)
 - **Response `result` Payload:**
   - `summary`: `totalApiRequests` (`number`), `apiSuccessRatePct` (`percent`), `p95LatencyMs` (`number`), `rateLimitedCount` (`number`)
   - `charts`: `api_calls_and_latency` (`bar_line`, `span: "full"`)
@@ -1345,7 +1345,7 @@ Rendered directly inside `/admin/push-notifications` (`fetchPushDashboard()` in 
 | 17 | Partners *(Lookup)* | `commercial_partners` | `GET /api/v1/commercial-partners` | `pageNo`, `pageSize` | Phase 1 (Existing) |
 | 18 | Partners | `partner_engagement` | `POST /api/v1/reports/partner-engagement` | `startDate`, `endDate` | Phase 1 |
 | 19 | Partners | `partner_quota` | `POST /api/v1/reports/partner-quota` | *(none)* | Phase 1 |
-| 20 | Partners | `partner_api_usage` | `POST /api/v1/reports/partner-api-usage` | `startDate`, `endDate` | Phase 1 |
+| 20 | Partners | `partner_api_usage` | `POST /api/v1/reports/partner-api-usage` | `partnerId` (optional), `startDate`, `endDate` | Phase 1 |
 | 21 | Marketing | `campaign_performance` | `POST /api/v1/reports/campaign-performance` | `startDate`, `endDate`, `channel` | Phase 2 |
 | 22 | Marketing | `coupon_usage` | `POST /api/v1/reports/coupon-usage` | `startDate`, `endDate`, `status` | Phase 1 |
 | 23 | Marketing *(New)* | `affiliate_performance` | `POST /api/v1/reports/affiliate-performance` | `startDate`, `endDate` | Phase 2 |

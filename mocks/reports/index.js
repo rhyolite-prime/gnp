@@ -60,7 +60,7 @@ export const MOCK_REPORT_GROUPS = [
       { id: 'partner_engagement', name: 'Partner Subscriber Engagement', description: 'Granular insights into reads and active sessions per partner.', parameters: ['dateRange'] },
       { id: 'commercial_partner_directory', name: 'Commercial Partner Directory', description: 'Browse partner organizations, contacts, subscription plans, and seat allocations.', parameters: [] },
       { id: 'partner_quota', name: 'Partner Quota & Usage', description: 'Tracking of assigned quotas vs remaining allocations.', parameters: [] },
-      { id: 'partner_api_usage', name: 'Partner API Usage Stats', description: 'Metrics on API requests, latency, and success rates.', parameters: ['dateRange'] },
+      { id: 'partner_api_usage', name: 'Partner API Usage Stats', description: 'Metrics on API requests, latency, and success rates.', parameters: ['partner', 'dateRange'] },
     ],
   },
   {
