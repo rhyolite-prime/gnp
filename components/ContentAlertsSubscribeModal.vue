@@ -13,7 +13,7 @@
           <p class="text-xs font-bold uppercase tracking-[0.18em] text-primary-700">Premium content alerts</p>
           <h2 id="content-alerts-title" class="mt-2 text-2xl font-bold tracking-tight text-stone-900">Subscribe to the notices that matter</h2>
           <p class="mt-2 max-w-2xl text-sm leading-7 text-stone-600">
-            Get notified when new <span class="font-semibold text-stone-800">Vacancies, Hiring announcements, Tenders, Auctions</span> and other premium notices are published.
+            Get notified when new <span class="font-semibold text-stone-800">Vacancies, Tenders, Auction Sales, Procurement Notices, Press Releases</span> and other premium notices are published.
             Choose your categories — alerts are delivered through in-app notification, email, and SMS as standard.
           </p>
         </div>
@@ -144,7 +144,7 @@
           <div class="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4">
             <p class="text-sm font-semibold text-amber-900">What you get</p>
             <ul class="mt-2 space-y-2 text-sm text-amber-800">
-              <li class="flex gap-2"><span class="mt-0.5 text-amber-700" aria-hidden="true">•</span><span>Instant alerts when new vacancies, tenders, auctions, or hiring notices are published.</span></li>
+              <li class="flex gap-2"><span class="mt-0.5 text-amber-700" aria-hidden="true">•</span><span>Instant alerts when new vacancies, tenders, auction sales, procurement notices, press releases, and other premium notices are published in your selected categories.</span></li>
               <li class="flex gap-2"><span class="mt-0.5 text-amber-700" aria-hidden="true">•</span><span>Delivered through in-app notification, email, and SMS as standard.</span></li>
               <li class="flex gap-2"><span class="mt-0.5 text-amber-700" aria-hidden="true">•</span><span>Category-specific alerts so you only get what you subscribed for.</span></li>
             </ul>

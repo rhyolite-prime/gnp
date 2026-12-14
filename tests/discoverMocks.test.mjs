@@ -6,8 +6,8 @@ import { DISCOVER_MOCK_RECORDS, getDiscoverMockItems } from '../mocks/discover.t
 import { mixDiscoverBatch, personaliseFeedItem } from '../utils/discoverFeed.ts';
 
 test('sample catalogue covers every category and each content type with unique records', () => {
-  assert.equal(DISCOVER_MOCK_RECORDS.length, 84);
-  assert.equal(new Set(DISCOVER_MOCK_RECORDS.map(record => record.id)).size, 84);
+  assert.equal(DISCOVER_MOCK_RECORDS.length, 104);
+  assert.equal(new Set(DISCOVER_MOCK_RECORDS.map(record => record.id)).size, 104);
   for (const category of CONTENT_CATEGORIES) {
     assert.deepEqual(DISCOVER_MOCK_RECORDS.filter(record => record.categoryId === category.id).map(record => record.contentType).sort(), ['archive', 'newspaper', 'story', 'video']);
   }
@@ -40,8 +40,8 @@ test('sample feed retains preference boosting and finite deduplicated pagination
     for (const item of queue.splice(0, 12)) { assert.ok(!seen.has(item.key)); seen.add(item.key); }
     pages++;
   }
-  assert.equal(pages, 7);
-  assert.equal(seen.size, 84);
+  assert.equal(pages, 9);
+  assert.equal(seen.size, 104);
 });
 
 test('Discover removes shuffle controls and exposes explicit sample/live modes and record inspection', async () => {

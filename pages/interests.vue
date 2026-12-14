@@ -80,7 +80,7 @@
               <button type="button" class="min-h-[44px] px-3 py-3 text-sm text-stone-600 hover:underline" @click="alertSelection = []">Clear category alerts</button>
             </div>
             <p v-if="alertMessage" role="status" class="mt-4 text-sm" :class="alertFailed ? 'text-red-700' : 'text-emerald-700'">{{ alertMessage }}</p>
-            <p class="mt-3 text-xs text-stone-500">Clearing category alerts takes effect after saving. Other notification preferences are preserved. Premium categories (Vacancies, Tenders, Auctions, Hiring announcements) require a paid content-alert subscription. <button type="button" class="underline" @click="isCenterOpen = true">Manage all notifications</button></p>
+            <p class="mt-3 text-xs text-stone-500">Clearing category alerts takes effect after saving. Other notification preferences are preserved. Premium categories (such as Vacancies, For Sale, Auction Sales, Tenders, Procurement Notices, and Press Releases) require a paid content-alert subscription. <button type="button" class="underline" @click="isCenterOpen = true">Manage all notifications</button></p>
           </section>
 
           <section aria-labelledby="browse-heading">

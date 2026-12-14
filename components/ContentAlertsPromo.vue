@@ -16,8 +16,8 @@
             </h2>
             <p class="mt-3 max-w-2xl text-sm leading-7 text-stone-600 sm:text-base">
               Subscribe to premium content categories and get notified the moment new
-              <span class="font-semibold text-stone-800">Vacancies, Hiring announcements, Invitations for tenders, Auctions</span>
-              and other selected notices are published.
+              <span class="font-semibold text-stone-800">Vacancies, For Sale notices, Auction Sales, Tenders, Press Releases</span>,
+              and other premium notices are published.
             </p>
 
             <div class="mt-5 flex flex-wrap gap-2">
