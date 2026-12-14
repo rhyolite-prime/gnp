@@ -13,8 +13,8 @@
           <p class="text-xs font-bold uppercase tracking-[0.18em] text-primary-700">Premium content alerts</p>
           <h2 id="content-alerts-title" class="mt-2 text-2xl font-bold tracking-tight text-stone-900">Subscribe to the notices that matter</h2>
           <p class="mt-2 max-w-2xl text-sm leading-7 text-stone-600">
-            Get notified when new <span class="font-semibold text-stone-800">Vacancies, Hiring announcements, Tenders, Auctions</span> and other premium notices are published.
-            Choose your categories and how you want to receive alerts.
+            Get notified when new <span class="font-semibold text-stone-800">Vacancies, Tenders, Auction Sales, Procurement Notices, Press Releases</span> and other premium notices are published.
+            Choose your categories — alerts are delivered through in-app notification, email, and SMS as standard.
           </p>
         </div>
         <button type="button" class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-stone-500 hover:bg-stone-100 hover:text-stone-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600" aria-label="Close" @click="handleClose">
@@ -53,7 +53,7 @@
           </div>
 
           <p class="mt-5 text-xs leading-6 text-stone-500">
-            Your alert subscription will be activated after payment is confirmed. You’ll receive in-app, email, or SMS notifications (based on your selected channels) whenever matching content is published.
+            Your alert subscription will be activated after payment is confirmed. You’ll receive in-app notifications, email, and SMS whenever matching content is published in your selected categories.
           </p>
 
           <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
@@ -80,23 +80,24 @@
             <p v-if="touched && !selectedCategories.length" class="mt-2 text-xs text-red-600">Select at least one premium category.</p>
           </div>
 
-          <div>
-            <p class="text-sm font-bold text-stone-900">2. How should we notify you?</p>
-            <p class="mt-1 text-sm text-stone-500">Choose one or more delivery channels.</p>
-            <div class="mt-3 space-y-2">
-              <label v-for="channel in CONTENT_ALERT_CHANNELS" :key="channel.id" class="flex min-h-[52px] cursor-pointer items-start gap-3 rounded-xl border px-3 py-3 text-sm transition-colors" :class="selectedChannels.includes(channel.id) ? 'border-primary-500 bg-primary-50 text-primary-900' : 'border-stone-200 text-stone-700 hover:bg-stone-50'">
-                <input v-model="selectedChannels" type="checkbox" :value="channel.id" class="mt-0.5 rounded border-stone-300 text-primary-600 focus:ring-primary-600" />
+          <div class="rounded-2xl border border-stone-200 bg-stone-50 p-4">
+            <p class="text-sm font-bold text-stone-900">Standard delivery channels</p>
+            <p class="mt-1 text-sm text-stone-500">Premium content alerts are delivered through all three channels below.</p>
+            <ul class="mt-3 grid gap-2 sm:grid-cols-3">
+              <li v-for="channel in CONTENT_ALERT_CHANNELS" :key="channel.id" class="flex items-start gap-2 rounded-xl bg-white px-3 py-3 text-sm text-stone-700 ring-1 ring-stone-200">
+                <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" fill="currentColor" class="h-3.5 w-3.5"><path fill-rule="evenodd" d="M16.704 5.29a1 1 0 010 1.42l-7.5 7.5a1 1 0 01-1.42 0l-3-3a1 1 0 111.42-1.42l2.29 2.3 6.79-6.8a1 1 0 011.42 0z" clip-rule="evenodd"/></svg>
+                </span>
                 <span>
-                  <span class="block font-medium">{{ channel.label }}</span>
+                  <span class="block font-medium text-stone-900">{{ channel.label }}</span>
                   <span class="block text-xs text-stone-500">{{ channel.description }}</span>
                 </span>
-              </label>
-            </div>
-            <p v-if="touched && !selectedChannels.length" class="mt-2 text-xs text-red-600">Select at least one notification channel.</p>
+              </li>
+            </ul>
           </div>
 
           <div>
-            <p class="text-sm font-bold text-stone-900">3. Your contact details</p>
+            <p class="text-sm font-bold text-stone-900">2. Your contact details</p>
             <div class="mt-3 grid gap-4 sm:grid-cols-2">
               <div class="sm:col-span-2">
                 <label for="alert-full-name" class="mb-1.5 block text-sm font-medium text-stone-700">Full name</label>
@@ -125,7 +126,7 @@
               </div>
               <div class="flex items-start justify-between gap-4">
                 <span class="text-stone-400">Delivery</span>
-                <span class="text-right font-medium">{{ selectedChannelLabels || '—' }}</span>
+                <span class="text-right font-medium">In-app, email &amp; SMS</span>
               </div>
               <div class="border-t border-stone-700 pt-3">
                 <div class="flex items-end justify-between gap-4">
@@ -143,8 +144,8 @@
           <div class="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4">
             <p class="text-sm font-semibold text-amber-900">What you get</p>
             <ul class="mt-2 space-y-2 text-sm text-amber-800">
-              <li class="flex gap-2"><span class="mt-0.5 text-amber-700" aria-hidden="true">•</span><span>Instant alerts when new vacancies, tenders, auctions, or hiring notices are published.</span></li>
-              <li class="flex gap-2"><span class="mt-0.5 text-amber-700" aria-hidden="true">•</span><span>Delivery by in-app notification, email, and/or SMS — you choose.</span></li>
+              <li class="flex gap-2"><span class="mt-0.5 text-amber-700" aria-hidden="true">•</span><span>Instant alerts when new vacancies, tenders, auction sales, procurement notices, press releases, and other premium notices are published in your selected categories.</span></li>
+              <li class="flex gap-2"><span class="mt-0.5 text-amber-700" aria-hidden="true">•</span><span>Delivered through in-app notification, email, and SMS as standard.</span></li>
               <li class="flex gap-2"><span class="mt-0.5 text-amber-700" aria-hidden="true">•</span><span>Category-specific alerts so you only get what you subscribed for.</span></li>
             </ul>
           </div>
@@ -203,7 +204,8 @@ const selectedCategories = ref<ContentCategoryId[]>(
   normalizeContentSelection((props.initialCategoryIds && props.initialCategoryIds.length ? props.initialCategoryIds : PREMIUM_CONTENT_CATEGORIES.map((c) => c.id)) as string[])
     .filter((id) => PREMIUM_CONTENT_CATEGORIES.some((c) => c.id === id)) as ContentCategoryId[]
 );
-const selectedChannels = ref<ContentAlertChannel[]>(['in_app', 'email', 'sms']);
+const standardChannelIds = CONTENT_ALERT_CHANNELS.map((c) => c.id) as ContentAlertChannel[];
+const standardChannelLabels = CONTENT_ALERT_CHANNELS.map((c) => c.label).join(', ');
 
 const initialName = computed(() => {
   const user: any = auth.user;
@@ -233,9 +235,7 @@ const submittedEmail = ref('');
 const submittedPhone = ref('');
 const submittedAmount = ref(0);
 
-const selectedChannelLabels = computed(() =>
-  CONTENT_ALERT_CHANNELS.filter((c) => selectedChannels.value.includes(c.id)).map((c) => c.label).join(', ')
-);
+
 
 const totalAmount = computed(() => Math.max(0, selectedCategories.value.length) * CONTENT_ALERT_PRICE_GHS);
 
@@ -246,7 +246,6 @@ function handleClose() {
 
 function validate(): string | null {
   if (!selectedCategories.value.length) return 'Select at least one premium category to subscribe to.';
-  if (!selectedChannels.value.length) return 'Select at least one notification channel.';
   const fullName = form.fullName.trim();
   const email = form.email.trim();
   const phone = form.phoneNumber.trim();
@@ -272,7 +271,7 @@ async function submit() {
       email: form.email.trim(),
       phoneNumber: form.phoneNumber.trim(),
       categoryIds: selectedCategories.value,
-      channels: selectedChannels.value,
+      channels: [...standardChannelIds],
     };
 
     const response = await $fetch<{ success: boolean; result: { reference: string; amountGhs: number; status: string } }>('/api/v1/content-alerts/subscribe', {
@@ -286,7 +285,7 @@ async function submit() {
     saveRecord({
       reference,
       categoryIds: [...selectedCategories.value],
-      channels: [...selectedChannels.value],
+      channels: [...standardChannelIds],
       email: payload.email,
       phoneNumber: payload.phoneNumber,
       fullName: payload.fullName,
@@ -300,7 +299,7 @@ async function submit() {
       .filter((c) => selectedCategories.value.includes(c.id))
       .map((c) => c.label)
       .join(', ');
-    submittedChannels.value = selectedChannelLabels.value;
+    submittedChannels.value = standardChannelLabels;
     submittedEmail.value = payload.email;
     submittedPhone.value = payload.phoneNumber;
     submittedAmount.value = amountGhs;

@@ -4,16 +4,38 @@ import { readFile } from 'node:fs/promises';
 import { CONTENT_CATEGORIES, contentTopic, normalizeContentSelection } from '../utils/contentCategories.ts';
 
 test('all requested categories have unique notification topics and search terms', () => {
-  assert.equal(CONTENT_CATEGORIES.length, 21);
-  assert.equal(new Set(CONTENT_CATEGORIES.map(item => item.id)).size, 21);
-  assert.equal(new Set(CONTENT_CATEGORIES.map(item => contentTopic(item.id))).size, 21);
+  assert.equal(CONTENT_CATEGORIES.length, 26);
+  assert.equal(new Set(CONTENT_CATEGORIES.map(item => item.id)).size, 26);
+  assert.equal(new Set(CONTENT_CATEGORIES.map(item => contentTopic(item.id))).size, 26);
   for (const item of CONTENT_CATEGORIES) {
     assert.ok(item.query.trim());
     assert.ok(item.label.trim());
     assert.match(contentTopic(item.id), /^content_[a-z_]+$/);
   }
-  assert.ok(CONTENT_CATEGORIES.some(item => item.id === 'vacancy'));
-  assert.ok(CONTENT_CATEGORIES.some(item => item.id === 'we_are_hiring'));
+  for (const id of [
+    'vacancy',
+    'for_sale',
+    'auctions',
+    'tender',
+    'press_releases',
+    'expression_of_interest',
+    'procurement_notice',
+    'invitation_for_tenders',
+    'we_are_hiring',
+  ]) {
+    assert.ok(CONTENT_CATEGORIES.some(item => item.id === id), `missing ${id}`);
+  }
+  const premiumIds = CONTENT_CATEGORIES.filter(item => item.premium).map(item => item.id);
+  assert.deepEqual(premiumIds, [
+    'vacancy',
+    'for_sale',
+    'auctions',
+    'tender',
+    'press_releases',
+    'expression_of_interest',
+    'procurement_notice',
+    'invitation_for_tenders',
+  ]);
 });
 
 test('stored interests discard invalid values and duplicates', () => {

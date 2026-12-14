@@ -4,8 +4,9 @@ import type { DiscoverItem } from '../utils/discoverFeed.ts';
 /** Fictional editorial fixtures, never claims about real people, dates or offers. */
 const headlines: Record<ContentCategoryId, string> = {
   vacancy: 'Community newsroom seeks a digital production assistant',
+  for_sale: 'For sale: a sample listing and what to verify before you buy',
   leases: 'A practical checklist before signing your next commercial lease',
-  auctions: 'Inside a sample public auction: viewing days, deposits and bids',
+  auctions: 'Inside a sample auction sale: viewing days, deposits and bids',
   wanted: 'Local makers wanted for a neighbourhood craft showcase',
   advertisements: 'How to write a classified advertisement that gets noticed',
   electronic_sales: 'A buyer’s guide to refurbished laptops and device warranties',
@@ -19,7 +20,11 @@ const headlines: Record<ContentCategoryId, string> = {
   exchange_rates: 'Exchange rates explained: reading the spread, not just the headline',
   we_are_hiring: 'We are hiring: a sample careers bulletin for creative teams',
   summits: 'A sample innovation summit puts practical skills on the agenda',
-  invitation_for_tenders: 'Invitation for tenders: a guide to preparing complete documents',
+  invitation_for_tenders: 'Invitation to tenders: a guide to preparing complete documents',
+  tender: 'Tender notice: how to read the requirements before you bid',
+  press_releases: 'Press release: a sample announcement from a local organisation',
+  expression_of_interest: 'Expression of interest: how to respond to a call for partners',
+  procurement_notice: 'Procurement notice: a sample guide to supplier submissions',
   regional_news: 'Regional voices: a community turns a shared space into a reading corner',
   education: 'Teachers share simple ways to build a daily reading habit',
   business: 'From idea to first sale: the everyday decisions behind a small business',

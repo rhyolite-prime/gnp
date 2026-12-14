@@ -16,8 +16,8 @@
             </h2>
             <p class="mt-3 max-w-2xl text-sm leading-7 text-stone-600 sm:text-base">
               Subscribe to premium content categories and get notified the moment new
-              <span class="font-semibold text-stone-800">Vacancies, Hiring announcements, Invitations for tenders, Auctions</span>
-              and other selected notices are published.
+              <span class="font-semibold text-stone-800">Vacancies, For Sale notices, Auction Sales, Tenders, Press Releases</span>,
+              and other premium notices are published.
             </p>
 
             <div class="mt-5 flex flex-wrap gap-2">
@@ -40,7 +40,7 @@
           </div>
 
           <div class="rounded-2xl border border-stone-200 bg-white/80 p-5 backdrop-blur">
-            <p class="text-sm font-bold text-stone-900">How you’ll be notified</p>
+            <p class="text-sm font-bold text-stone-900">Standard notification channels</p>
             <ul class="mt-4 space-y-4">
               <li v-for="channel in CONTENT_ALERT_CHANNELS" :key="channel.id" class="flex items-start gap-3">
                 <span class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700">

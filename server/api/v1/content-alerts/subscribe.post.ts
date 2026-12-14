@@ -47,9 +47,8 @@ export default defineEventHandler(async (event) => {
   const categoryIds = normalizeContentSelection(body?.categoryIds).filter((id) =>
     PREMIUM_CONTENT_CATEGORIES.some((c) => c.id === id)
   );
-  const allowedChannels = new Set<string>(CONTENT_ALERT_CHANNELS.map((c) => c.id));
-  const rawChannels: unknown[] = Array.isArray(body?.channels) ? body.channels : [];
-  const channels: string[] = [...new Set(rawChannels.filter((c): c is string => typeof c === 'string' && allowedChannels.has(c)))];
+  // Premium content alerts are delivered through all standard channels.
+  const channels: string[] = CONTENT_ALERT_CHANNELS.map((c) => c.id);
 
   if (fullName.length < 2 || fullName.length > 120) {
     throw createError({ statusCode: 400, statusMessage: 'Enter your full name (2–120 characters).' });
@@ -62,9 +61,6 @@ export default defineEventHandler(async (event) => {
   }
   if (!categoryIds.length) {
     throw createError({ statusCode: 400, statusMessage: 'Select at least one premium content category.' });
-  }
-  if (!channels.length) {
-    throw createError({ statusCode: 400, statusMessage: 'Select at least one notification channel.' });
   }
 
   const amountGhs = categoryIds.length * CONTENT_ALERT_PRICE_GHS;
