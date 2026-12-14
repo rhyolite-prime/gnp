@@ -64,7 +64,7 @@
                         <p class="mt-1 text-sm leading-6 text-amber-800">
                           <span class="font-semibold">{{ selectedPremium.map(c => c.label).join(', ') }}</span>
                           {{ selectedPremium.length === 1 ? 'is a premium content category' : 'are premium content categories' }}.
-                          To receive in-app notifications, email, or SMS when new content is published in {{ selectedPremium.length === 1 ? 'this category' : 'these categories' }}, you’ll need a paid content-alert subscription ({{ CONTENT_ALERT_PRICE_LABEL }}).
+                          To receive in-app notifications, email, and SMS when new content is published in {{ selectedPremium.length === 1 ? 'this category' : 'these categories' }}, you’ll need a paid content-alert subscription ({{ CONTENT_ALERT_PRICE_LABEL }}).
                         </p>
                         <button type="button" class="mt-3 inline-flex min-h-[44px] items-center rounded-lg bg-amber-800 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-800" @click="openSubscribeModal">
                           Subscribe to premium alerts
@@ -118,7 +118,7 @@
                   <div v-if="selectedPremium.length" class="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4">
                     <p class="text-sm font-bold text-amber-900">Premium alerts available for your selection</p>
                     <p class="mt-1 text-sm leading-6 text-amber-800">
-                      You selected {{ selectedPremium.map(c => c.label).join(', ') }}. Subscribe to receive in-app, email, or SMS alerts when new {{ selectedPremium.length === 1 ? 'notice is' : 'notices are' }} published ({{ CONTENT_ALERT_PRICE_LABEL }}).
+                      You selected {{ selectedPremium.map(c => c.label).join(', ') }}. Subscribe to receive in-app, email, and SMS alerts when new {{ selectedPremium.length === 1 ? 'notice is' : 'notices are' }} published ({{ CONTENT_ALERT_PRICE_LABEL }}).
                     </p>
                     <button type="button" class="mt-3 inline-flex min-h-[44px] items-center rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600" @click="openSubscribeModal">
                       Subscribe to premium alerts

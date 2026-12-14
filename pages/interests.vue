@@ -60,7 +60,7 @@
               <p class="mt-1 text-sm leading-6 text-amber-800">
                 <span class="font-semibold">{{ selectedPremiumAlertCategories.map(c => c.label).join(', ') }}</span>
                 {{ selectedPremiumAlertCategories.length === 1 ? 'is a premium category' : 'are premium categories' }}.
-                A paid subscription is required to receive in-app notifications, email, or SMS when new content is published in {{ selectedPremiumAlertCategories.length === 1 ? 'this category' : 'these categories' }} ({{ CONTENT_ALERT_PRICE_LABEL }}).
+                A paid subscription is required to receive in-app notifications, email, and SMS when new content is published in {{ selectedPremiumAlertCategories.length === 1 ? 'this category' : 'these categories' }} ({{ CONTENT_ALERT_PRICE_LABEL }}).
               </p>
               <div class="mt-3 flex flex-wrap gap-3">
                 <button type="button" class="inline-flex min-h-[44px] items-center rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600" @click="openPremiumSubscribe()">
@@ -214,7 +214,7 @@ async function saveAlerts() {
     if (premiumRequested.length && !hasActiveAlertRequest.value) {
       const names = getPremiumContentCategories(premiumRequested).map(c => c.label).join(', ');
       alertFailed.value = true;
-      alertMessage.value = `${names} ${premiumRequested.length === 1 ? 'is a premium category' : 'are premium categories'} and require a paid subscription (${CONTENT_ALERT_PRICE_LABEL}). Subscribe to premium alerts to receive in-app, email, or SMS notifications for ${premiumRequested.length === 1 ? 'this category' : 'these categories'}.`;
+      alertMessage.value = `${names} ${premiumRequested.length === 1 ? 'is a premium category' : 'are premium categories'} and require a paid subscription (${CONTENT_ALERT_PRICE_LABEL}). Subscribe to premium alerts to receive in-app, email, and SMS notifications for ${premiumRequested.length === 1 ? 'this category' : 'these categories'}.`;
       openPremiumSubscribe();
       return;
     }

@@ -40,7 +40,7 @@
           </div>
 
           <div class="rounded-2xl border border-stone-200 bg-white/80 p-5 backdrop-blur">
-            <p class="text-sm font-bold text-stone-900">How you’ll be notified</p>
+            <p class="text-sm font-bold text-stone-900">Standard notification channels</p>
             <ul class="mt-4 space-y-4">
               <li v-for="channel in CONTENT_ALERT_CHANNELS" :key="channel.id" class="flex items-start gap-3">
                 <span class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
