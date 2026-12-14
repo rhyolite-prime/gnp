@@ -27,7 +27,10 @@
             <legend class="text-xs font-bold uppercase tracking-wider text-stone-500">{{ group }}</legend>
             <label v-for="category in filteredCategories.filter(item => item.group === group)" :key="category.id" class="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-stone-50">
               <input v-model="selected" :value="category.id" type="checkbox" class="rounded border-stone-300 text-primary-600 focus:ring-primary-500" />
-              <span>{{ category.label }}</span>
+              <span class="min-w-0">
+                <span class="block">{{ category.label }}</span>
+                <span v-if="category.premium" class="mt-0.5 inline-flex items-center rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800">Premium</span>
+              </span>
             </label>
           </fieldset>
           <p v-if="!filteredCategories.length" class="mt-4 text-sm text-stone-500">No matching categories.</p>
@@ -45,10 +48,30 @@
             </div>
             <div class="mt-4 flex flex-wrap gap-2">
               <label v-for="category in categories.filter(item => selected.includes(item.id) || alertSelection.includes(item.id))" :key="category.id" class="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border border-stone-200 px-3 py-2 text-sm">
-                <input v-model="alertSelection" type="checkbox" :value="category.id" class="rounded border-stone-300 text-primary-600 focus:ring-primary-500" />{{ category.label }}
+                <input v-model="alertSelection" type="checkbox" :value="category.id" class="rounded border-stone-300 text-primary-600 focus:ring-primary-500" />
+                <span>{{ category.label }}</span>
+                <span v-if="category.premium" class="inline-flex items-center rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800">Premium</span>
               </label>
             </div>
             <p v-if="!selected.length && !alertSelection.length" class="mt-4 text-sm text-stone-500">Select interests to choose which categories can send you alerts.</p>
+
+            <div v-if="selectedPremiumAlertCategories.length" class="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4" role="status" aria-live="polite">
+              <p class="text-sm font-bold text-amber-900">Paid subscription required for premium alerts</p>
+              <p class="mt-1 text-sm leading-6 text-amber-800">
+                <span class="font-semibold">{{ selectedPremiumAlertCategories.map(c => c.label).join(', ') }}</span>
+                {{ selectedPremiumAlertCategories.length === 1 ? 'is a premium category' : 'are premium categories' }}.
+                A paid subscription is required to receive in-app notifications, email, or SMS when new content is published in {{ selectedPremiumAlertCategories.length === 1 ? 'this category' : 'these categories' }} ({{ CONTENT_ALERT_PRICE_LABEL }}).
+              </p>
+              <div class="mt-3 flex flex-wrap gap-3">
+                <button type="button" class="inline-flex min-h-[44px] items-center rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600" @click="openPremiumSubscribe()">
+                  Subscribe to premium alerts
+                </button>
+                <p v-if="hasActiveAlertRequest" class="self-center text-xs text-amber-800">
+                  A subscription request is already on this device{{ contentAlertRecord?.status === 'pending_payment' ? ' (payment confirmation pending)' : '' }}.
+                </p>
+              </div>
+            </div>
+
             <p v-if="permissionState === 'denied'" class="mt-4 text-sm text-red-700">Notifications are blocked. Allow them in your browser’s site settings, then try again.</p>
             <p v-if="permissionState === 'unsupported'" class="mt-4 text-sm text-stone-600">This browser does not support notifications. You can still save interests and browse content.</p>
             <div class="mt-5 flex flex-wrap gap-3">
@@ -57,7 +80,7 @@
               <button type="button" class="min-h-[44px] px-3 py-3 text-sm text-stone-600 hover:underline" @click="alertSelection = []">Clear category alerts</button>
             </div>
             <p v-if="alertMessage" role="status" class="mt-4 text-sm" :class="alertFailed ? 'text-red-700' : 'text-emerald-700'">{{ alertMessage }}</p>
-            <p class="mt-3 text-xs text-stone-500">Clearing category alerts takes effect after saving. Other notification preferences are preserved. <button type="button" class="underline" @click="isCenterOpen = true">Manage all notifications</button></p>
+            <p class="mt-3 text-xs text-stone-500">Clearing category alerts takes effect after saving. Other notification preferences are preserved. Premium categories (Vacancies, Tenders, Auctions, Hiring announcements) require a paid content-alert subscription. <button type="button" class="underline" @click="isCenterOpen = true">Manage all notifications</button></p>
           </section>
 
           <section aria-labelledby="browse-heading">
@@ -100,9 +123,18 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
-import { CONTENT_CATEGORIES, contentTopic, normalizeContentSelection, type ContentCategoryId } from '~/utils/contentCategories';
+import {
+  CONTENT_CATEGORIES,
+  CONTENT_ALERT_PRICE_LABEL,
+  contentTopic,
+  getPremiumContentCategories,
+  isPremiumContentCategory,
+  normalizeContentSelection,
+  type ContentCategoryId,
+} from '~/utils/contentCategories';
 import { buildArchiveSearchRequest, searchArchives } from '~/services/archives';
 import { usePushNotifications } from '~/composables/usePushNotifications';
+import { useContentAlerts } from '~/composables/useContentAlerts';
 import type { ArchiveSearchItem } from '~/models';
 
 useHead({ title: 'Content interests | Graphic NewsPlus', meta: [{ name: 'description', content: 'Choose your news interests, browse matching newspaper pages, and opt in to category notifications.' }] });
@@ -121,15 +153,18 @@ const savingAlerts = ref(false);
 const alertMessage = ref('');
 const alertFailed = ref(false);
 const { isSubscribed, permissionState, isSubscribing, subscribedTopics, isCenterOpen, enableBrowserPush, setTopicPreferences } = usePushNotifications();
+const { open: openContentAlerts, hasActiveRequest: hasActiveAlertRequest, record: contentAlertRecord, hydrate: hydrateContentAlerts } = useContentAlerts();
 const filteredCategories = computed(() => categories.filter(item => item.label.toLowerCase().includes(categorySearch.value.trim().toLowerCase())));
 const groups = computed(() => [...new Set(filteredCategories.value.map(item => item.group))]);
 const currentCategory = computed(() => categories.find(item => item.id === activeCategory.value));
+const selectedPremiumAlertCategories = computed(() => getPremiumContentCategories(alertSelection.value));
 let ready = false;
 let requestId = 0;
 const storageKey = 'gnp-content-interests-v1';
 onMounted(() => {
   try { selected.value = normalizeContentSelection(JSON.parse(localStorage.getItem(storageKey) || '[]')); }
   catch { storageError.value = 'Browser storage is unavailable. Selections will last for this visit.'; }
+  hydrateContentAlerts();
   ready = true;
 });
 watch(selected, value => {
@@ -149,6 +184,10 @@ function plainText(text: string) { return String(text || '').replace(/<[^>]*>/g,
 function formatDate(value: string) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+function openPremiumSubscribe() {
+  const ids = selectedPremiumAlertCategories.value.map(c => c.id);
+  openContentAlerts(ids.length ? ids : undefined);
 }
 async function loadContent() {
   const id = ++requestId;
@@ -171,6 +210,15 @@ async function saveAlerts() {
   alertMessage.value = '';
   alertFailed.value = false;
   try {
+    const premiumRequested = requested.filter(isPremiumContentCategory);
+    if (premiumRequested.length && !hasActiveAlertRequest.value) {
+      const names = getPremiumContentCategories(premiumRequested).map(c => c.label).join(', ');
+      alertFailed.value = true;
+      alertMessage.value = `${names} ${premiumRequested.length === 1 ? 'is a premium category' : 'are premium categories'} and require a paid subscription (${CONTENT_ALERT_PRICE_LABEL}). Subscribe to premium alerts to receive in-app, email, or SMS notifications for ${premiumRequested.length === 1 ? 'this category' : 'these categories'}.`;
+      openPremiumSubscribe();
+      return;
+    }
+
     if (!isSubscribed.value && requested.length) {
       const result = await enableBrowserPush();
       if (!result.ok) throw new Error(result.message || 'Notifications could not be enabled.');
@@ -179,7 +227,7 @@ async function saveAlerts() {
       const otherTopics = subscribedTopics.value.filter(topic => !topic.startsWith('content_'));
       await setTopicPreferences([...otherTopics, ...requested.map(contentTopic)]);
     }
-    alertMessage.value = requested.length ? `Alerts saved for ${requested.length} categories on this browser.` : 'Category alerts are off. Other notification settings are unchanged.';
+    alertMessage.value = requested.length ? `Alerts saved for ${requested.length} ${requested.length === 1 ? 'category' : 'categories'} on this browser.` : 'Category alerts are off. Other notification settings are unchanged.';
   } catch (error) {
     alertFailed.value = true;
     alertMessage.value = error instanceof Error ? error.message : 'Could not save alert preferences. Please try again.';

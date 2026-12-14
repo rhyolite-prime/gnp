@@ -5,7 +5,7 @@
         <p class="font-bold text-stone-900">Follow what matters to you.</p>
         <p class="mt-1 text-sm text-stone-600">A few interests. A more personal way to explore Graphic NewsPlus.</p>
       </div>
-      <button type="button" class="wizard-primary" @click="start">Personalise my news <span aria-hidden="true">→</span></button>
+      <button type="button" class="wizard-primary" @click="start()">Personalise my news <span aria-hidden="true">→</span></button>
     </div>
   </section>
 
@@ -43,12 +43,36 @@
                   <fieldset>
                     <legend class="sr-only">Select at least one content interest</legend>
                     <div class="grid max-h-[38vh] grid-cols-2 gap-2 overflow-y-auto p-1 sm:grid-cols-3">
-                      <label v-for="category in CONTENT_CATEGORIES" :key="category.id" class="flex min-h-[52px] cursor-pointer items-center gap-2 rounded-xl border px-3 py-3 text-sm transition-colors" :class="interests.includes(category.id) ? 'border-primary-500 bg-primary-50 text-primary-800' : 'border-stone-200 text-stone-700 hover:bg-stone-50'">
-                        <input v-model="interests" type="checkbox" :value="category.id" class="rounded border-stone-300 text-primary-600 focus:ring-primary-600" />{{ category.label }}
+                      <label v-for="category in CONTENT_CATEGORIES" :key="category.id" class="relative flex min-h-[52px] cursor-pointer items-center gap-2 rounded-xl border px-3 py-3 text-sm transition-colors" :class="interests.includes(category.id) ? 'border-primary-500 bg-primary-50 text-primary-800' : 'border-stone-200 text-stone-700 hover:bg-stone-50'">
+                        <input v-model="interests" type="checkbox" :value="category.id" class="rounded border-stone-300 text-primary-600 focus:ring-primary-600" />
+                        <span class="min-w-0">
+                          <span class="block leading-snug">{{ category.label }}</span>
+                          <span v-if="category.premium" class="mt-0.5 inline-flex items-center rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800">Premium</span>
+                        </span>
                       </label>
                     </div>
                   </fieldset>
                   <p class="mt-3 text-xs text-stone-500" role="status">{{ interests.length }} selected. You can change these later.</p>
+
+                  <div v-if="selectedPremium.length" class="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4" role="status" aria-live="polite">
+                    <div class="flex items-start gap-3">
+                      <span class="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700" aria-hidden="true">
+                        <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4"><path fill-rule="evenodd" d="M10 2a.75.75 0 01.67.41l7 14A.75.75 0 0117 17.5H3a.75.75 0 01-.67-1.09l7-14A.75.75 0 0110 2zm0 4a.75.75 0 00-.75.75v3.5a.75.75 0 001.5 0v-3.5A.75.75 0 0010 6zm0 7a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/></svg>
+                      </span>
+                      <div class="min-w-0">
+                        <p class="text-sm font-bold text-amber-900">Paid subscription required for premium alerts</p>
+                        <p class="mt-1 text-sm leading-6 text-amber-800">
+                          <span class="font-semibold">{{ selectedPremium.map(c => c.label).join(', ') }}</span>
+                          {{ selectedPremium.length === 1 ? 'is a premium content category' : 'are premium content categories' }}.
+                          To receive in-app notifications, email, or SMS when new content is published in {{ selectedPremium.length === 1 ? 'this category' : 'these categories' }}, you’ll need a paid content-alert subscription ({{ CONTENT_ALERT_PRICE_LABEL }}).
+                        </p>
+                        <button type="button" class="mt-3 inline-flex min-h-[44px] items-center rounded-lg bg-amber-800 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-800" @click="openSubscribeModal">
+                          Subscribe to premium alerts
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
                   <div class="mt-5 flex gap-3">
                     <button type="button" class="wizard-secondary" @click="advance(0)">Back</button>
                     <button type="submit" class="wizard-primary flex-1" :disabled="!interests.length">Continue →</button>
@@ -72,6 +96,12 @@
                     <input v-model="form.expressLoginRequested" type="checkbox" class="mt-1 rounded border-stone-300 text-primary-600 focus:ring-primary-600" :disabled="!expressAvailable || submitting" aria-describedby="express-description" />
                     <span><span class="font-semibold text-stone-900">Opt in to Express Login</span><span id="express-description" class="mt-1 block text-xs leading-6 text-stone-600">Use your device’s security—such as a fingerprint, face recognition, or device PIN—to sign in without remembering a password. After registration, confirm setup in your account. {{ expressAvailable ? 'Your biometric information stays on your device.' : 'A compatible device and secure browser connection are required.' }}</span></span>
                   </label>
+
+                  <div v-if="selectedPremium.length" class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                    <p class="font-semibold">Premium alert categories selected</p>
+                    <p class="mt-1 leading-6 text-amber-800">{{ selectedPremium.map(c => c.label).join(', ') }} {{ selectedPremium.length === 1 ? 'requires' : 'require' }} a paid subscription to receive notifications. You can finish creating your account now and subscribe to premium alerts right after.</p>
+                  </div>
+
                   <p class="text-xs leading-6 text-stone-500">This creates a reader account, not a paid subscription. Choosing interests does not enable notifications or marketing messages.</p>
                   <div class="flex gap-3">
                     <button type="button" class="wizard-secondary" :disabled="submitting" @click="advance(1)">Back</button>
@@ -81,7 +111,20 @@
                 </form>
 
                 <div v-else class="mt-6">
-                  <p class="rounded-xl bg-emerald-50 p-4 text-sm leading-7 text-emerald-800">Your account is registered and your interests are saved. {{ form.expressLoginRequested ? 'Express Login is not enabled yet. Continue to your account to confirm it using your device security.' : 'You’re ready to explore your selected content.' }}</p>
+                  <p class="rounded-xl bg-emerald-50 p-4 text-sm leading-7 text-emerald-800">
+                    {{ completionMessage }}
+                  </p>
+
+                  <div v-if="selectedPremium.length" class="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+                    <p class="text-sm font-bold text-amber-900">Premium alerts available for your selection</p>
+                    <p class="mt-1 text-sm leading-6 text-amber-800">
+                      You selected {{ selectedPremium.map(c => c.label).join(', ') }}. Subscribe to receive in-app, email, or SMS alerts when new {{ selectedPremium.length === 1 ? 'notice is' : 'notices are' }} published ({{ CONTENT_ALERT_PRICE_LABEL }}).
+                    </p>
+                    <button type="button" class="mt-3 inline-flex min-h-[44px] items-center rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600" @click="openSubscribeModal">
+                      Subscribe to premium alerts
+                    </button>
+                  </div>
+
                   <button v-if="form.expressLoginRequested" type="button" class="wizard-primary mt-6 w-full" @click="finish('/account?setupExpressLogin=1')">Set up Express Login →</button>
                   <button type="button" :class="form.expressLoginRequested ? 'wizard-secondary' : 'wizard-primary'" class="mt-3 w-full" @click="finish('/interests')">Explore my interests →</button>
                 </div>
@@ -94,16 +137,24 @@
       </div>
     </Dialog>
   </TransitionRoot>
+
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, nextTick, onMounted } from 'vue';
+import { ref, reactive, nextTick, onMounted, computed, watch } from 'vue';
 import { Dialog, DialogPanel, DialogTitle, DialogDescription, TransitionRoot, TransitionChild } from '@headlessui/vue';
-import { CONTENT_CATEGORIES, normalizeContentSelection, type ContentCategoryId } from '~/utils/contentCategories';
+import {
+  CONTENT_CATEGORIES,
+  CONTENT_ALERT_PRICE_LABEL,
+  getPremiumContentCategories,
+  normalizeContentSelection,
+  type ContentCategoryId,
+} from '~/utils/contentCategories';
 import { ONBOARDING_SEEN_KEY, INTERESTS_STORAGE_KEY, validateOnboardingRegistration } from '~/utils/onboarding';
 import { useBasicAuthStore } from '~/stores/basic-user-auth';
 import { useBiometrics } from '~/composables/useBiometrics';
 import type { SigninResponseModel } from '~/models';
+import { useContentAlerts } from '~/composables/useContentAlerts';
 
 const auth = useBasicAuthStore();
 const router = useRouter();
@@ -112,6 +163,7 @@ const identityCookie = useCookie<string | null>('gnp-user-identity', {
 });
 const sharedIdentity = useState<string | null>('gnpUserAuth');
 const seenThisSession = useState('interest-welcome-seen', () => false);
+const forceOpenRequest = useState<number>('gnp-welcome-wizard-open-request', () => 0);
 const open = ref(false);
 const step = ref(0);
 const heading = ref<{ $el: HTMLElement } | null>(null);
@@ -121,6 +173,8 @@ const expressAvailable = ref(false);
 const submitting = ref(false);
 const error = ref('');
 const storageWarning = ref('');
+const { open: openContentAlerts } = useContentAlerts();
+const completedAsAuthenticated = ref(false);
 const steps = ['Welcome', 'Interests', 'Register'];
 const titles = ['Follow what matters to you.', 'What interests you?', 'Make it yours.', 'Welcome aboard.'];
 const descriptions = [
@@ -129,14 +183,27 @@ const descriptions = [
   'Register with your details. Express Login is optional, and you can browse as a visitor instead.',
   'Your personal starting point for Graphic NewsPlus is ready.',
 ];
+
+const selectedPremium = computed(() => getPremiumContentCategories(interests.value));
+const isSignedIn = computed(() => !!(auth.isAuthenticated || auth.accessToken || identityCookie.value));
+const completionMessage = computed(() => {
+  if (completedAsAuthenticated.value) {
+    return 'Your interests are saved. You can browse matching content now, and subscribe to premium alert categories to get notified when new notices are published.';
+  }
+  return form.expressLoginRequested
+    ? 'Your account is registered and your interests are saved. Express Login is not enabled yet. Continue to your account to confirm it using your device security.'
+    : 'Your account is registered and your interests are saved. You’re ready to explore your selected content.';
+});
+
 function markSeen() {
   seenThisSession.value = true;
   try { localStorage.setItem(ONBOARDING_SEEN_KEY, '1'); } catch { /* Session state still suppresses repeat prompts. */ }
 }
-function start() {
-  if (auth.isAuthenticated || auth.accessToken || identityCookie.value) { router.push('/interests'); return; }
+function start(opts?: { force?: boolean }) {
+  if (!opts?.force && isSignedIn.value) { router.push('/interests'); return; }
   step.value = 0;
   error.value = '';
+  completedAsAuthenticated.value = false;
   open.value = true;
   markSeen();
 }
@@ -157,14 +224,23 @@ function saveInterests() {
   try { localStorage.setItem(INTERESTS_STORAGE_KEY, JSON.stringify(interests.value)); }
   catch { storageWarning.value = 'This browser could not save your interests. You can select them again on the interests page.'; }
 }
-function continueToRegistration() {
+async function continueToRegistration() {
   if (!interests.value.length) return;
   saveInterests();
-  advance(2);
+  // Authenticated users don't need to register again — take them to the completion step.
+  if (isSignedIn.value) {
+    completedAsAuthenticated.value = true;
+    await advance(3);
+    return;
+  }
+  await advance(2);
 }
 async function browseAsVisitor() {
   saveInterests();
   await finish('/interests');
+}
+function openSubscribeModal() {
+  openContentAlerts(selectedPremium.value.map(c => c.id) as ContentCategoryId[]);
 }
 async function finish(path: string) {
   dismiss();
@@ -182,11 +258,17 @@ async function register() {
     sharedIdentity.value = response.result.token;
     auth.setAccessToken(response.result.token);
     saveInterests();
+    completedAsAuthenticated.value = false;
     await advance(3);
   } catch (cause: any) {
     error.value = cause?.data?.statusMessage || cause?.message || 'Could not create your account. Please try again.';
   } finally { submitting.value = false; }
 }
+
+watch(forceOpenRequest, (value) => {
+  if (value) start({ force: true });
+});
+
 onMounted(async () => {
   let seen = false;
   try {

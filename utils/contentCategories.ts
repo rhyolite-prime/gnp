@@ -1,26 +1,35 @@
+export type ContentCategory = {
+  id: string;
+  label: string;
+  group: string;
+  query: string;
+  /** True when this category is a premium alert/notice type that requires a paid subscription. */
+  premium?: boolean;
+};
+
 export const CONTENT_CATEGORIES = [
-  { id: 'vacancy', label: 'Vacancy', group: 'Opportunities', query: 'vacancy' },
-  { id: 'leases', label: 'Leases', group: 'Marketplace', query: 'leases' },
-  { id: 'auctions', label: 'Auctions', group: 'Marketplace', query: 'auctions' },
-  { id: 'wanted', label: 'Wanted', group: 'Marketplace', query: 'wanted' },
-  { id: 'advertisements', label: 'Advertisements', group: 'Marketplace', query: 'advertisements' },
-  { id: 'electronic_sales', label: 'Electronic sales', group: 'Marketplace', query: 'electronics' },
-  { id: 'promotions', label: 'Promotions', group: 'Marketplace', query: 'promotions' },
-  { id: 'opinions', label: 'Opinions', group: 'News & perspectives', query: 'opinion' },
-  { id: 'global_outlook', label: 'Global outlook', group: 'News & perspectives', query: 'international' },
-  { id: 'gender', label: 'Gender', group: 'News & perspectives', query: 'gender' },
-  { id: 'politics', label: 'Politics', group: 'News & perspectives', query: 'politics' },
-  { id: 'cars', label: 'Cars', group: 'Lifestyle & finance', query: 'cars' },
-  { id: 'banking', label: 'Banking', group: 'Lifestyle & finance', query: 'banking' },
-  { id: 'exchange_rates', label: 'Exchange rates', group: 'Lifestyle & finance', query: 'exchange rates' },
-  { id: 'we_are_hiring', label: 'We are hiring', group: 'Opportunities', query: 'hiring' },
-  { id: 'summits', label: 'Summits', group: 'Opportunities', query: 'summit' },
-  { id: 'invitation_for_tenders', label: 'Invitation for tenders', group: 'Opportunities', query: 'tenders' },
-  { id: 'regional_news', label: 'Regional news', group: 'News & perspectives', query: 'regional' },
-  { id: 'education', label: 'Education', group: 'News & perspectives', query: 'education' },
-  { id: 'business', label: 'Business', group: 'Lifestyle & finance', query: 'business' },
-  { id: 'sports', label: 'Sports', group: 'News & perspectives', query: 'sports' },
-] as const;
+  { id: 'vacancy', label: 'Vacancy', group: 'Opportunities', query: 'vacancy', premium: true },
+  { id: 'leases', label: 'Leases', group: 'Marketplace', query: 'leases', premium: false },
+  { id: 'auctions', label: 'Auctions', group: 'Marketplace', query: 'auctions', premium: true },
+  { id: 'wanted', label: 'Wanted', group: 'Marketplace', query: 'wanted', premium: false },
+  { id: 'advertisements', label: 'Advertisements', group: 'Marketplace', query: 'advertisements', premium: false },
+  { id: 'electronic_sales', label: 'Electronic sales', group: 'Marketplace', query: 'electronics', premium: false },
+  { id: 'promotions', label: 'Promotions', group: 'Marketplace', query: 'promotions', premium: false },
+  { id: 'opinions', label: 'Opinions', group: 'News & perspectives', query: 'opinion', premium: false },
+  { id: 'global_outlook', label: 'Global outlook', group: 'News & perspectives', query: 'international', premium: false },
+  { id: 'gender', label: 'Gender', group: 'News & perspectives', query: 'gender', premium: false },
+  { id: 'politics', label: 'Politics', group: 'News & perspectives', query: 'politics', premium: false },
+  { id: 'cars', label: 'Cars', group: 'Lifestyle & finance', query: 'cars', premium: false },
+  { id: 'banking', label: 'Banking', group: 'Lifestyle & finance', query: 'banking', premium: false },
+  { id: 'exchange_rates', label: 'Exchange rates', group: 'Lifestyle & finance', query: 'exchange rates', premium: false },
+  { id: 'we_are_hiring', label: 'We are hiring', group: 'Opportunities', query: 'hiring', premium: true },
+  { id: 'summits', label: 'Summits', group: 'Opportunities', query: 'summit', premium: false },
+  { id: 'invitation_for_tenders', label: 'Invitation for tenders', group: 'Opportunities', query: 'tenders', premium: true },
+  { id: 'regional_news', label: 'Regional news', group: 'News & perspectives', query: 'regional', premium: false },
+  { id: 'education', label: 'Education', group: 'News & perspectives', query: 'education', premium: false },
+  { id: 'business', label: 'Business', group: 'Lifestyle & finance', query: 'business', premium: false },
+  { id: 'sports', label: 'Sports', group: 'News & perspectives', query: 'sports', premium: false },
+] as const satisfies readonly ContentCategory[];
 
 export type ContentCategoryId = typeof CONTENT_CATEGORIES[number]['id'];
 export type ContentTopic = `content_${ContentCategoryId}`;
@@ -31,3 +40,31 @@ export function normalizeContentSelection(value: unknown): ContentCategoryId[] {
   const valid = new Set<string>(CONTENT_CATEGORIES.map(item => item.id));
   return [...new Set(value.filter((id): id is ContentCategoryId => typeof id === 'string' && valid.has(id)))];
 }
+
+/** Categories that require a paid content-alert subscription (monetised notices). */
+export const PREMIUM_CONTENT_CATEGORIES = CONTENT_CATEGORIES.filter((c) => c.premium);
+
+export function isPremiumContentCategory(id: string): boolean {
+  return PREMIUM_CONTENT_CATEGORIES.some((c) => c.id === id);
+}
+
+export function getPremiumContentCategories(ids: string[]) {
+  const wanted = new Set(ids);
+  return PREMIUM_CONTENT_CATEGORIES.filter((c) => wanted.has(c.id));
+}
+
+/** Display price for the premium content-alert subscription (per category / month). */
+export const CONTENT_ALERT_PRICE_GHS = 5;
+export const CONTENT_ALERT_CURRENCY = 'GHS';
+export const CONTENT_ALERT_PRICE_LABEL = `GHS ${CONTENT_ALERT_PRICE_GHS.toFixed(2)}/month per category`;
+
+export const CONTENT_ALERT_CHANNELS = [
+  { id: 'in_app', label: 'In-app notifications', description: 'Get alerts inside Graphic NewsPlus.' },
+  { id: 'email', label: 'Email', description: 'Receive alerts in your inbox.' },
+  { id: 'sms', label: 'SMS', description: 'Get a text message when new content is published.' },
+] as const;
+
+export type ContentAlertChannel = (typeof CONTENT_ALERT_CHANNELS)[number]['id'];
+
+export const CONTENT_ALERTS_STORAGE_KEY = 'gnp-content-alert-subscription-v1';
+
