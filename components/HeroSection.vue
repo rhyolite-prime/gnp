@@ -148,7 +148,6 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
-import { useBasicAuthStore } from '~/stores/basic-user-auth';
 import { useLatestNewspapers } from '~/composables/useLatestNewspapers';
 import {
   findDailyGraphicEdition,
@@ -156,8 +155,6 @@ import {
   getNewspaperDetailPath,
 } from '~/utils/latestNewspapers';
 
-const showSignInModal = useState<boolean>('showSignInModal', () => false);
-const authStore = useBasicAuthStore();
 const { newspapers, isLoading, refresh } = useLatestNewspapers();
 
 const stats = [
@@ -217,11 +214,10 @@ const editionAriaLabel = computed(() => todayEdition.value
   ? `Read today's Daily Graphic edition (${todayLabel.value})`
   : 'Browse all newspaper editions');
 
+const welcomeWizardOpenRequest = useState<number>('gnp-welcome-wizard-open-request', () => 0);
+
 function startReading() {
-  if (authStore.isAuthenticated) {
-    navigateTo('/newspapers');
-  } else {
-    showSignInModal.value = true;
-  }
+  // Open the "Welcome to Graphic NewsPlus" onboarding modal.
+  welcomeWizardOpenRequest.value++;
 }
 </script>

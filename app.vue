@@ -7,6 +7,11 @@
     <PushOptInBanner />
     <NotificationCenterDrawer />
     <NotificationToast />
+    <ContentAlertsSubscribeModal
+      v-if="contentAlerts.isOpen.value"
+      :initial-category-ids="contentAlerts.initialCategoryIds.value"
+      @close="contentAlerts.close()"
+    />
   </div>
 </template>
 
@@ -14,10 +19,12 @@
 import { usePushNotifications } from '~/composables/usePushNotifications';
 
 const { initRealtimeListenersOnce } = usePushNotifications();
+const contentAlerts = useContentAlerts();
 
 onMounted(() => {
   // Initialize Service Worker (`/sw-push.js`), VAPID push listener, and live `/api/v1/push/stream`
   initRealtimeListenersOnce();
+  contentAlerts.hydrate();
 
   // Global JS error capture -> OTel + Loki
   window.onerror = (message, source, lineno, colno, error) => {
