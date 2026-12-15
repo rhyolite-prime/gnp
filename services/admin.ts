@@ -1,4 +1,4 @@
-import type { NewsPaper, Affiliate, SubscriberAccessDetails, SubscriberNewspaperAccessRow, Video, Publication, Payment, CommercialPartner, AdminUser,UserGroup, PartnerSubscriberSubscriptionSummary,Permission, Role, PartnerInvoiceStat, SubscriptionSummary, Subscriber, CommercialPartnerStat, NewsPaperIngestionResponse, BaseApiResponse, BasePaginationModel, CommercialPartnerApiKey, PartnerInvoice, PartnerApiRequestLog, PartnerApiRequestLogQuery } from "~/models";
+import type { NewsPaper, Affiliate, SubscriberAccessDetails, ContentCategory, SubscriberNewspaperAccessRow, Video, Publication, Payment, CommercialPartner, AdminUser,UserGroup, PartnerSubscriberSubscriptionSummary,Permission, Role, PartnerInvoiceStat, SubscriptionSummary, Subscriber, CommercialPartnerStat, NewsPaperIngestionResponse, BaseApiResponse, BasePaginationModel, CommercialPartnerApiKey, PartnerInvoice, PartnerApiRequestLog, PartnerApiRequestLogQuery } from "~/models";
 
 //publication setups
 
@@ -732,5 +732,37 @@ export async function updateVideo(payload: object, id: string) {
 export async function deleteVideo(userId: string) {
  
     const response = await gnpAdminUserHttpClient<BaseApiResponse<object>>(`admin/delete-video/${userId}`, "", { method: "delete", });
+    return response.success;
+}
+
+//content categories
+
+export async function getContentCategories(query: object) {
+ 
+    const response = await gnpAdminUserHttpClient<BaseApiResponse<BasePaginationModel<ContentCategory[]>>>('admin/get-all-content-categories', "", { query });
+    return response.result;
+}
+
+export async function createContentCategory(payload: object) {
+    
+  const response = await gnpAdminUserHttpClient<BaseApiResponse<object>>('admin/create-content-category', "", {
+    method: "post",
+    body: payload,
+  });
+  return response.success;
+}
+
+export async function updateContentCategory(payload: object, id: string) {
+    
+  const response = await gnpAdminUserHttpClient<BaseApiResponse<object>>(`admin/update-content-category/${id}`, "", {
+    method: "post",
+    body: payload,
+  });
+  return response.success;
+}
+
+export async function deleteContentCategory(id: string) {
+ 
+    const response = await gnpAdminUserHttpClient<BaseApiResponse<object>>(`admin/delete-content-category/${id}`, "", { method: "delete", });
     return response.success;
 }

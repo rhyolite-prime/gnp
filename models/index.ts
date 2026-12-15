@@ -312,6 +312,15 @@ export interface Affiliate {
     createdAt: string;
 }
 
+export interface ContentCategory {
+    id: string;
+    name: string;
+    contentType: string;
+    subsscriptionFee: string;
+     
+    createdAt: string;
+}
+
 export interface Video extends BaseEntityModel {
     
     filePath: string;

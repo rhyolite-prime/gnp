@@ -1,4 +1,4 @@
-import type { BaseApiResponse } from '~/models';
+import type { BaseApiResponse, BasePaginationModel, ContentCategory } from '~/models';
 import type {
   DiscoverCmsConfig,
   DiscoverCmsItem,
@@ -31,6 +31,12 @@ export interface RememberWhenCmsListResult {
 }
 
 // ── Discover CMS Service ──────────────────────────────────────────────────────
+
+export async function getAllContentCategories(query: object) {
+ 
+    const response = await httpClient<BaseApiResponse<BasePaginationModel<ContentCategory[]>>>('admin/get-all-content-categories', "", { query });
+    return response.result;
+}
 
 export async function fetchDiscoverCms(params: {
   status?: string;

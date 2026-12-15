@@ -47,13 +47,15 @@
     <div class="relative z-10">
       <HeroSection />
       <ClientOnly><InterestWelcomeWizard /></ClientOnly>
-      <ContentAlertsPromo />
+       <NewspapersSection />
+       <ContentAlertsPromo />
       <DiscoverTeaser />
-      <ExplorePlatform />
-      <RememberWhenSlider />
-      <NewspapersSection />
-      <TopStoriesSection />
       <VideosSection />
+      <!-- <ExplorePlatform /> -->
+      <RememberWhenSlider />
+     
+      <TopStoriesSection />
+      
       <!-- <MagazinesSection /> -->
       <!-- <TopicsSection /> -->
     </div>
