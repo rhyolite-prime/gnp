@@ -59,10 +59,16 @@ export function getPremiumContentCategories(ids: string[]) {
   return PREMIUM_CONTENT_CATEGORIES.filter((c) => wanted.has(c.id));
 }
 
-/** Display price for the premium content-alert subscription (per category / month). */
+/** Premium content-alert subscription pricing (per month). */
 export const CONTENT_ALERT_PRICE_GHS = 1;
+export const CONTENT_ALERT_FLAT_PRICE_GHS = 5;
+export const CONTENT_ALERT_FLAT_PRICE_MIN_CATEGORIES = 5;
 export const CONTENT_ALERT_CURRENCY = 'GHS';
-export const CONTENT_ALERT_PRICE_LABEL = `GHS ${CONTENT_ALERT_PRICE_GHS.toFixed(2)}/month per category`;
+export function getContentAlertPriceGhs(categoryCount: number): number {
+  const count = Math.max(0, Math.floor(categoryCount));
+  return Math.min(count * CONTENT_ALERT_PRICE_GHS, CONTENT_ALERT_FLAT_PRICE_GHS);
+}
+export const CONTENT_ALERT_PRICE_LABEL = `GHS ${CONTENT_ALERT_PRICE_GHS.toFixed(2)}/month per category for up to ${CONTENT_ALERT_FLAT_PRICE_MIN_CATEGORIES - 1} categories; GHS ${CONTENT_ALERT_FLAT_PRICE_GHS.toFixed(2)}/month flat for ${CONTENT_ALERT_FLAT_PRICE_MIN_CATEGORIES} or more`;
 
 export const CONTENT_ALERT_CHANNELS = [
   { id: 'in_app', label: 'In-app notifications', description: 'Get alerts inside Graphic NewsPlus.' },

@@ -206,6 +206,10 @@
           <NuxtLink to="/archives" class="mobile-nav-link" @click="closeMobileMenu">Archives</NuxtLink>
           <NuxtLink to="/discover" class="mobile-nav-link" @click="closeMobileMenu">Discover · For you</NuxtLink>
           <NuxtLink to="/interests" class="mobile-nav-link" @click="closeMobileMenu">Content interests</NuxtLink>
+          <NuxtLink v-if="authStore.isAuthenticated && !isAffiliateSignedIn && !isPartnerSignedIn" to="/graphic-mail" class="mobile-nav-link flex items-center gap-2" @click="closeMobileMenu">
+            <EnvelopeIcon class="h-5 w-5 text-primary-600" aria-hidden="true" />
+            <span>Graphic Mail</span>
+          </NuxtLink>
           <button type="button" class="mobile-nav-link w-full text-left !text-amber-700 font-semibold flex items-center gap-2" @click="openContentAlerts(); closeMobileMenu()">
             <span class="relative flex h-2 w-2" aria-hidden="true">
               <span class="absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
@@ -296,7 +300,8 @@ import {
   FilmIcon,
   BookOpenIcon,
   SparklesIcon,
-  BellIcon
+  BellIcon,
+  EnvelopeIcon
 } from '@heroicons/vue/24/outline'
 import { useBasicAuthStore } from '~/stores/basic-user-auth'
 import { useAffiliateAuthStore } from '~/stores/affiliate-auth'
