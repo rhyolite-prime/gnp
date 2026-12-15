@@ -80,21 +80,6 @@
             <p v-if="touched && !selectedCategories.length" class="mt-2 text-xs text-red-600">Select at least one premium category.</p>
           </div>
 
-          <div class="rounded-2xl border border-stone-200 bg-stone-50 p-4">
-            <p class="text-sm font-bold text-stone-900">Standard delivery channels</p>
-            <p class="mt-1 text-sm text-stone-500">Premium content alerts are delivered through all three channels below.</p>
-            <ul class="mt-3 grid gap-2 sm:grid-cols-3">
-              <li v-for="channel in CONTENT_ALERT_CHANNELS" :key="channel.id" class="flex items-start gap-2 rounded-xl bg-white px-3 py-3 text-sm text-stone-700 ring-1 ring-stone-200">
-                <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700" aria-hidden="true">
-                  <svg viewBox="0 0 20 20" fill="currentColor" class="h-3.5 w-3.5"><path fill-rule="evenodd" d="M16.704 5.29a1 1 0 010 1.42l-7.5 7.5a1 1 0 01-1.42 0l-3-3a1 1 0 111.42-1.42l2.29 2.3 6.79-6.8a1 1 0 011.42 0z" clip-rule="evenodd"/></svg>
-                </span>
-                <span>
-                  <span class="block font-medium text-stone-900">{{ channel.label }}</span>
-                  <span class="block text-xs text-stone-500">{{ channel.description }}</span>
-                </span>
-              </li>
-            </ul>
-          </div>
 
           <div>
             <p class="text-sm font-bold text-stone-900">2. Your contact details</p>
@@ -139,15 +124,6 @@
                 <p class="mt-2 text-xs leading-5 text-stone-400">{{ CONTENT_ALERT_PRICE_LABEL }}. Billed monthly. Cancel anytime.</p>
               </div>
             </div>
-          </div>
-
-          <div class="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4">
-            <p class="text-sm font-semibold text-amber-900">What you get</p>
-            <ul class="mt-2 space-y-2 text-sm text-amber-800">
-              <li class="flex gap-2"><span class="mt-0.5 text-amber-700" aria-hidden="true">•</span><span>Instant alerts when new vacancies, tenders, auction sales, procurement notices, press releases, and other premium notices are published in your selected categories.</span></li>
-              <li class="flex gap-2"><span class="mt-0.5 text-amber-700" aria-hidden="true">•</span><span>Delivered through in-app notification, email, and SMS as standard.</span></li>
-              <li class="flex gap-2"><span class="mt-0.5 text-amber-700" aria-hidden="true">•</span><span>Category-specific alerts so you only get what you subscribed for.</span></li>
-            </ul>
           </div>
 
           <p v-if="errorMessage" class="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{{ errorMessage }}</p>

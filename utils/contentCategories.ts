@@ -60,7 +60,7 @@ export function getPremiumContentCategories(ids: string[]) {
 }
 
 /** Display price for the premium content-alert subscription (per category / month). */
-export const CONTENT_ALERT_PRICE_GHS = 5;
+export const CONTENT_ALERT_PRICE_GHS = 1;
 export const CONTENT_ALERT_CURRENCY = 'GHS';
 export const CONTENT_ALERT_PRICE_LABEL = `GHS ${CONTENT_ALERT_PRICE_GHS.toFixed(2)}/month per category`;
 

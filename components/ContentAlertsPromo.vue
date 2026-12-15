@@ -4,13 +4,7 @@
       <div class="overflow-hidden rounded-3xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 shadow-sm">
         <div class="grid gap-8 p-6 sm:p-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:p-10">
           <div>
-            <div class="inline-flex items-center gap-2 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold uppercase tracking-[0.16em] text-amber-800">
-              <span class="relative flex h-2 w-2" aria-hidden="true">
-                <span class="absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-                <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-600"></span>
-              </span>
-              Premium content alerts
-            </div>
+             
             <h2 id="content-alerts-promo-heading" class="mt-4 text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
               Never miss a vacancy, tender, or auction notice.
             </h2>
