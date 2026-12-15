@@ -69,6 +69,19 @@
               <button type="button" class="font-bold underline underline-offset-2" @click="openSubscription">Choose alert categories</button>
             </div>
 
+            <nav class="flex gap-2 overflow-x-auto border-b border-slate-200 bg-white px-3 py-2.5 lg:hidden" aria-label="Mailbox folders">
+              <button v-for="folder in folders" :key="`mobile-${folder.id}`" type="button" class="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-3.5 text-xs font-semibold transition-colors" :class="activeFolder === folder.id ? 'bg-blue-100 text-blue-900' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'" :aria-pressed="activeFolder === folder.id" @click="selectFolder(folder.id)">
+                <component :is="folder.icon" class="h-4 w-4" />
+                <span>{{ folder.label }}</span>
+                <span v-if="folder.id === 'inbox' && unreadCount" class="rounded-full bg-blue-700 px-1.5 py-0.5 text-[10px] font-bold text-white">{{ unreadCount }}</span>
+              </button>
+              <span v-if="alertCategories.length" class="my-1 w-px shrink-0 bg-slate-200" aria-hidden="true"></span>
+              <button v-for="category in alertCategories" :key="`mobile-category-${category.id}`" type="button" class="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-3.5 text-xs font-semibold transition-colors" :class="activeFolder === 'category' && activeCategoryId === category.id ? 'bg-amber-100 text-amber-900' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'" :aria-pressed="activeFolder === 'category' && activeCategoryId === category.id" @click="selectCategory(category.id)">
+                <TagIcon class="h-4 w-4 text-amber-600" />
+                <span>{{ category.label }}</span>
+              </button>
+            </nav>
+
             <div class="grid min-h-[600px] lg:grid-cols-[minmax(300px,0.82fr)_minmax(0,1.18fr)]">
               <section class="min-w-0 border-b border-slate-200 lg:border-b-0 lg:border-r" :class="mobileSelected ? 'hidden lg:block' : ''" aria-label="Messages">
                 <div class="flex min-h-[58px] items-center justify-between gap-3 border-b border-slate-100 px-4 sm:px-5">
