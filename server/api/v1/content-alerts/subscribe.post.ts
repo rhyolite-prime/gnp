@@ -1,7 +1,7 @@
 import { createError, defineEventHandler, readBody } from 'h3';
 import {
   CONTENT_ALERT_CHANNELS,
-  CONTENT_ALERT_PRICE_GHS,
+  getContentAlertPriceGhs,
   PREMIUM_CONTENT_CATEGORIES,
   normalizeContentSelection,
 } from '~/utils/contentCategories';
@@ -63,7 +63,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'Select at least one premium content category.' });
   }
 
-  const amountGhs = categoryIds.length * CONTENT_ALERT_PRICE_GHS;
+  const amountGhs = getContentAlertPriceGhs(categoryIds.length);
   const reference = `CA-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
 
   const record: ContentAlertRequest = {

@@ -154,8 +154,8 @@ import { computed, reactive, ref } from 'vue';
 import { Dialog, DialogPanel, TransitionRoot, TransitionChild } from '@headlessui/vue';
 import {
   CONTENT_ALERT_CHANNELS,
-  CONTENT_ALERT_PRICE_GHS,
   CONTENT_ALERT_PRICE_LABEL,
+  getContentAlertPriceGhs,
   PREMIUM_CONTENT_CATEGORIES,
   normalizeContentSelection,
   type ContentAlertChannel,
@@ -213,7 +213,7 @@ const submittedAmount = ref(0);
 
 
 
-const totalAmount = computed(() => Math.max(0, selectedCategories.value.length) * CONTENT_ALERT_PRICE_GHS);
+const totalAmount = computed(() => getContentAlertPriceGhs(selectedCategories.value.length));
 
 function handleClose() {
   if (isSubmitting.value) return;
