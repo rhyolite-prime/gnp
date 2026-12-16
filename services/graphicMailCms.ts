@@ -16,6 +16,24 @@ export interface GraphicMailCmsListResult {
   stats: { total: number; draft: number; scheduled: number; published: number; archived: number };
 }
 
+export interface PremiumContentAssetUpload {
+  assetUrl: string;
+  assetName: string;
+  assetMimeType: string;
+  assetSize: number;
+  contentType: 'pdf' | 'image';
+}
+
+export async function uploadPremiumContentAsset(file: File): Promise<PremiumContentAssetUpload> {
+  const formData = new FormData();
+  formData.append('file', file, file.name);
+  const response = await $fetch<ApiEnvelope<PremiumContentAssetUpload>>('/api/v1/cms/premium-content/assets', {
+    method: 'POST',
+    body: formData,
+  });
+  return response.result;
+}
+
 export async function fetchGraphicMailCms(params: {
   q?: string;
   status?: string;

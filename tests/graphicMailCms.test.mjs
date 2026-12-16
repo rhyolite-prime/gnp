@@ -31,6 +31,45 @@ test('Graphic Mail CMS validation requires details and premium categories and re
   assert.equal(valid.data?.categoryIds[0], 'tender');
 });
 
+test('Graphic Mail CMS accepts uploaded PDF/image metadata and preserves it through edits and publishing', () => {
+  const pdfPayload = {
+    ...validPayload,
+    bodyText: '',
+    contentType: 'pdf',
+    assetUrl: '/api/v1/cms/premium-content/assets/123e4567-e89b-12d3-a456-426614174000.pdf',
+    assetName: 'tender-pack.pdf',
+    assetMimeType: 'application/pdf',
+    assetSize: 2048,
+  };
+  const pdfValidation = validateGraphicMailCmsPayload(pdfPayload);
+  assert.equal(pdfValidation.errors.length, 0);
+  assert.equal(pdfValidation.data?.contentType, 'pdf');
+
+  const validImage = validateGraphicMailCmsPayload({
+    ...pdfPayload,
+    contentType: 'image',
+    assetUrl: '/api/v1/cms/premium-content/assets/123e4567-e89b-12d3-a456-426614174000.png',
+    assetName: 'notice.png',
+    assetMimeType: 'image/png',
+  });
+  assert.equal(validImage.errors.length, 0);
+  assert.equal(validImage.data?.contentType, 'image');
+
+  const invalidImage = validateGraphicMailCmsPayload({
+    ...pdfPayload,
+    contentType: 'image',
+    assetMimeType: 'application/pdf',
+  });
+  assert.ok(invalidImage.errors.includes('Upload a JPEG, PNG, or WebP image.'));
+
+  resetGraphicMailCmsStore();
+  const created = createGraphicMailCmsMessage(pdfPayload);
+  const edited = updateGraphicMailCmsMessage(created.id, { ...pdfPayload, subject: 'Updated PDF notice' });
+  assert.equal(edited.assetUrl, pdfPayload.assetUrl);
+  assert.equal(setGraphicMailCmsStatus(created.id, 'published').contentType, 'pdf');
+  assert.equal(listPublishedGraphicMailMessages(['tender'])[0]?.assetName, 'tender-pack.pdf');
+});
+
 test('Graphic Mail CMS supports draft, edit, scheduled, publish/feed filtering and delete lifecycle', () => {
   resetGraphicMailCmsStore();
   const draft = createGraphicMailCmsMessage(validPayload);

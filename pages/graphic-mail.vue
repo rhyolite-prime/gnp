@@ -125,6 +125,7 @@
                       </div>
                       <p class="mt-1 truncate text-sm" :class="isRead(message.id) ? 'font-medium text-slate-700' : 'font-bold text-slate-900'">{{ message.subject }}</p>
                       <p class="mt-1 line-clamp-2 text-xs leading-5 text-slate-500">{{ message.preview }}</p>
+                      <span v-if="message.contentType === 'pdf' || message.contentType === 'image'" class="mt-2 inline-flex rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-800">{{ message.contentType === 'pdf' ? 'PDF attachment' : 'Image attachment' }}</span>
                       <span class="mt-2 inline-flex max-w-full truncate rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">{{ message.categoryLabel }}</span>
                       <span v-if="message.isSample" class="ml-1 mt-2 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">Sample</span>
                     </button>
@@ -155,7 +156,14 @@
                       <div class="min-w-0"><p class="text-sm font-semibold text-slate-900">Graphic NewsPlus <span class="font-normal text-slate-500">&lt;alerts@graphicnewsplus.com&gt;</span></p><p class="mt-0.5 truncate text-xs text-slate-500">to {{ userEmail }} · {{ selectedMessage.source }}</p></div>
                     </div>
                     <div v-if="selectedMessage.isSample" class="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold leading-5 text-amber-900">Sample notice for demonstration only. This is fictional content, not a live vacancy, tender, sale, or announcement.</div>
-                    <div class="prose prose-sm mt-6 max-w-none whitespace-pre-line break-words leading-7 text-slate-700">
+                    <div v-if="selectedMessage.contentType === 'image' && selectedMessage.assetUrl" class="mt-6">
+                      <img :src="selectedMessage.assetUrl" :alt="selectedMessage.assetName || selectedMessage.subject" class="mx-auto max-h-[75vh] w-auto max-w-full rounded-xl border border-slate-200 object-contain" />
+                    </div>
+                    <div v-else-if="selectedMessage.contentType === 'pdf' && selectedMessage.assetUrl" class="mt-6">
+                      <iframe :src="selectedMessage.assetUrl" :title="selectedMessage.assetName || selectedMessage.subject" class="h-[75vh] min-h-[520px] w-full rounded-xl border border-slate-200" />
+                      <a :href="selectedMessage.assetUrl" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex min-h-10 items-center rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">Open PDF in a new tab</a>
+                    </div>
+                    <div v-else class="prose prose-sm mt-6 max-w-none whitespace-pre-line break-words leading-7 text-slate-700">
                       <p>{{ selectedMessage.details || selectedMessage.preview || 'Open the original notice to read more details.' }}</p>
                     </div>
                     <dl class="mt-7 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs sm:grid-cols-2">
@@ -220,6 +228,9 @@ type MailMessage = {
   subject: string;
   preview: string;
   details: string;
+  contentType?: 'text' | 'pdf' | 'image';
+  assetUrl?: string;
+  assetName?: string;
   categoryId: ContentCategoryId;
   categoryLabel: string;
   source: string;
@@ -374,6 +385,9 @@ function fromCmsMessage(item: GraphicMailCmsMessage, selectedCategoryIds: Conten
     subject: item.subject,
     preview: item.preview,
     details: item.bodyText,
+    contentType: item.contentType || 'text',
+    assetUrl: item.assetUrl,
+    assetName: item.assetName,
     categoryId,
     categoryLabel: category.label,
     source: item.sourceName || 'Graphic NewsPlus',
