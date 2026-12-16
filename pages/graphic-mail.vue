@@ -45,13 +45,13 @@
             </nav>
             <div class="mt-7 border-t border-slate-100 pt-5">
               <div class="flex items-center justify-between px-3 pb-2">
-                <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">Alert categories</p>
-                <span class="text-[11px] text-slate-400">{{ alertCategories.length }}</span>
+                <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">{{ alertCategories.length ? 'Alert categories' : 'Sample categories' }}</p>
+                <span class="text-[11px] text-slate-400">{{ mailCategories.length }}</span>
               </div>
-              <button v-for="category in alertCategories" :key="category.id" type="button" class="flex min-h-9 w-full items-center gap-2 rounded-lg px-3 text-left text-xs transition-colors" :class="activeFolder === 'category' && activeCategoryId === category.id ? 'bg-amber-50 font-semibold text-amber-900' : 'text-slate-600 hover:bg-slate-50'" @click="selectCategory(category.id)">
+              <button v-for="category in mailCategories" :key="category.id" type="button" class="flex min-h-9 w-full items-center gap-2 rounded-lg px-3 text-left text-xs transition-colors" :class="activeFolder === 'category' && activeCategoryId === category.id ? 'bg-amber-50 font-semibold text-amber-900' : 'text-slate-600 hover:bg-slate-50'" @click="selectCategory(category.id)">
                 <TagIcon class="h-4 w-4 shrink-0 text-amber-600" /><span class="truncate">{{ category.label }}</span>
               </button>
-              <p v-if="!alertCategories.length" class="px-3 py-2 text-xs leading-5 text-slate-500">Choose premium categories to see matching notices here.</p>
+              <p v-if="!mailCategories.length" class="px-3 py-2 text-xs leading-5 text-slate-500">Choose premium categories to see matching notices here.</p>
             </div>
             <div class="mt-7 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-500">
               <p class="font-semibold text-slate-700">Your mail, your way</p>
@@ -69,14 +69,19 @@
               <button type="button" class="font-bold underline underline-offset-2" @click="openSubscription">Choose alert categories</button>
             </div>
 
+            <div v-if="sampleCount" class="flex items-start gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900 sm:px-5" role="status">
+              <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-amber-500"></span>
+              <span>{{ sampleNotice }}</span>
+            </div>
+
             <nav class="flex gap-2 overflow-x-auto border-b border-slate-200 bg-white px-3 py-2.5 lg:hidden" aria-label="Mailbox folders">
               <button v-for="folder in folders" :key="`mobile-${folder.id}`" type="button" class="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-3.5 text-xs font-semibold transition-colors" :class="activeFolder === folder.id ? 'bg-blue-100 text-blue-900' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'" :aria-pressed="activeFolder === folder.id" @click="selectFolder(folder.id)">
                 <component :is="folder.icon" class="h-4 w-4" />
                 <span>{{ folder.label }}</span>
                 <span v-if="folder.id === 'inbox' && unreadCount" class="rounded-full bg-blue-700 px-1.5 py-0.5 text-[10px] font-bold text-white">{{ unreadCount }}</span>
               </button>
-              <span v-if="alertCategories.length" class="my-1 w-px shrink-0 bg-slate-200" aria-hidden="true"></span>
-              <button v-for="category in alertCategories" :key="`mobile-category-${category.id}`" type="button" class="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-3.5 text-xs font-semibold transition-colors" :class="activeFolder === 'category' && activeCategoryId === category.id ? 'bg-amber-100 text-amber-900' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'" :aria-pressed="activeFolder === 'category' && activeCategoryId === category.id" @click="selectCategory(category.id)">
+              <span v-if="mailCategories.length" class="my-1 w-px shrink-0 bg-slate-200" aria-hidden="true"></span>
+              <button v-for="category in mailCategories" :key="`mobile-category-${category.id}`" type="button" class="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-3.5 text-xs font-semibold transition-colors" :class="activeFolder === 'category' && activeCategoryId === category.id ? 'bg-amber-100 text-amber-900' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'" :aria-pressed="activeFolder === 'category' && activeCategoryId === category.id" @click="selectCategory(category.id)">
                 <TagIcon class="h-4 w-4 text-amber-600" />
                 <span>{{ category.label }}</span>
               </button>
@@ -121,6 +126,7 @@
                       <p class="mt-1 truncate text-sm" :class="isRead(message.id) ? 'font-medium text-slate-700' : 'font-bold text-slate-900'">{{ message.subject }}</p>
                       <p class="mt-1 line-clamp-2 text-xs leading-5 text-slate-500">{{ message.preview }}</p>
                       <span class="mt-2 inline-flex max-w-full truncate rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">{{ message.categoryLabel }}</span>
+                      <span v-if="message.isSample" class="ml-1 mt-2 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">Sample</span>
                     </button>
                   </li>
                 </ul>
@@ -148,6 +154,7 @@
                       <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-700 text-sm font-bold text-white">GN</span>
                       <div class="min-w-0"><p class="text-sm font-semibold text-slate-900">Graphic NewsPlus <span class="font-normal text-slate-500">&lt;alerts@graphicnewsplus.com&gt;</span></p><p class="mt-0.5 truncate text-xs text-slate-500">to {{ userEmail }} · {{ selectedMessage.source }}</p></div>
                     </div>
+                    <div v-if="selectedMessage.isSample" class="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold leading-5 text-amber-900">Sample notice for demonstration only. This is fictional content, not a live vacancy, tender, sale, or announcement.</div>
                     <div class="prose prose-sm mt-6 max-w-none whitespace-pre-line break-words leading-7 text-slate-700">
                       <p>{{ selectedMessage.details || selectedMessage.preview || 'Open the original notice to read more details.' }}</p>
                     </div>
@@ -157,9 +164,10 @@
                       <div><dt class="text-slate-500">Source</dt><dd class="mt-1 font-semibold text-slate-800">{{ selectedMessage.source }}</dd></div>
                       <div v-if="selectedMessage.pageNumber"><dt class="text-slate-500">Newspaper page</dt><dd class="mt-1 font-semibold text-slate-800">{{ selectedMessage.pageNumber }}</dd></div>
                     </dl>
-                    <NuxtLink :to="selectedMessage.href" class="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                    <NuxtLink v-if="!selectedMessage.isSample" :to="selectedMessage.href" class="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
                       Open full notice <ArrowTopRightOnSquareIcon class="h-4 w-4" />
                     </NuxtLink>
+                    <span v-else class="mt-6 inline-flex min-h-11 items-center rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-900">Sample preview · no live notice link</span>
                     <p class="mt-3 text-[11px] leading-5 text-slate-500">You’re receiving this alert because this category is included in your Graphic NewsPlus premium content-alert selection.</p>
                   </div>
                 </div>
@@ -194,6 +202,7 @@ import { useBasicAuthStore } from '~/stores/basic-user-auth';
 import { useContentAlerts } from '~/composables/useContentAlerts';
 import { PREMIUM_CONTENT_CATEGORIES, type ContentCategoryId } from '~/utils/contentCategories';
 import type { ArchiveSearchItem } from '~/models';
+import { GRAPHIC_MAIL_MOCK_MESSAGES } from '~/mocks/graphicMail';
 
 useHead({
   title: 'Graphic Mail — Premium Content Alerts | Graphic NewsPlus',
@@ -212,6 +221,7 @@ type MailMessage = {
   date: string;
   href: string;
   pageNumber?: number;
+  isSample?: boolean;
 };
 
 const authStore = useBasicAuthStore();
@@ -226,6 +236,7 @@ const messages = ref<MailMessage[]>([]);
 const selectedMessageId = ref('');
 const loading = ref(false);
 const loadError = ref('');
+const sampleNotice = ref('');
 const readIds = ref<string[]>([]);
 const starredIds = ref<string[]>([]);
 const subscription = computed(() => contentAlerts.record.value);
@@ -240,6 +251,12 @@ const alertCategories = computed(() => {
   const ids = subscription.value?.categoryIds || [];
   return PREMIUM_CONTENT_CATEGORIES.filter(category => ids.includes(category.id));
 });
+const sampleCount = computed(() => messages.value.filter(message => message.isSample).length);
+const mailCategories = computed(() => alertCategories.value.length
+  ? alertCategories.value
+  : sampleCount.value
+    ? PREMIUM_CONTENT_CATEGORIES
+    : []);
 const selectedIds = computed(() => filteredMessages.value.map(message => message.id));
 const unreadCount = computed(() => messages.value.filter(message => !readIds.value.includes(message.id)).length);
 const selectedMessage = computed(() => messages.value.find(message => message.id === selectedMessageId.value) || null);
@@ -359,21 +376,45 @@ async function loadMessages() {
   const categories = alertCategories.value;
   loading.value = true;
   loadError.value = '';
+  sampleNotice.value = '';
   try {
     const results = await Promise.allSettled(categories.map(async category => {
       const result = await searchArchives(buildArchiveSearchRequest({ pageNo: 1, pageSize: 20, query: category.query, sortOrder: 'desc' }));
       return (result.data || []).map(item => toMailMessage(item, category.id));
     }));
     const failed = results.filter(result => result.status === 'rejected');
-    messages.value = results.flatMap(result => result.status === 'fulfilled' ? result.value : []).sort((a, b) => {
+    const liveMessages = results.flatMap(result => result.status === 'fulfilled' ? result.value : []).sort((a, b) => {
       const aTime = new Date(a.date).getTime() || 0;
       const bTime = new Date(b.date).getTime() || 0;
       return bTime - aTime;
     });
-    if (failed.length && !messages.value.length) loadError.value = 'The alert feed is temporarily unavailable. Please try again.';
-    if (selectedMessageId.value && !messages.value.some(message => message.id === selectedMessageId.value)) selectedMessageId.value = '';
+
+    if (liveMessages.length) {
+      messages.value = liveMessages;
+    } else {
+      messages.value = GRAPHIC_MAIL_MOCK_MESSAGES
+        .filter(message => !categories.length || categories.some(category => category.id === message.categoryId))
+        .map(message => ({ ...message }))
+        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      sampleNotice.value = !categories.length
+        ? 'Preview mode: these fictional sample notices demonstrate Graphic Mail. Choose alert categories to load matching live notices.'
+        : failed.length
+          ? 'The live notice feed is unavailable right now. Fictional sample notices are shown for preview only.'
+          : 'No live notices matched these categories yet. Fictional sample notices are shown for preview only.';
+    }
+
+    if (!messages.value.some(message => message.id === selectedMessageId.value)) {
+      selectedMessageId.value = messages.value[0]?.id || '';
+    }
   } catch (error: any) {
-    loadError.value = error?.data?.message || error?.message || 'Please try again in a moment.';
+    messages.value = GRAPHIC_MAIL_MOCK_MESSAGES
+      .filter(message => !categories.length || categories.some(category => category.id === message.categoryId))
+      .map(message => ({ ...message }));
+    sampleNotice.value = 'The live notice feed is unavailable right now. Fictional sample notices are shown for preview only.';
+    if (!messages.value.some(message => message.id === selectedMessageId.value)) {
+      selectedMessageId.value = messages.value[0]?.id || '';
+    }
+    loadError.value = '';
   } finally {
     loading.value = false;
   }
