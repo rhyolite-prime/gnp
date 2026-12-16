@@ -7,6 +7,7 @@ import {
   deleteGraphicMailCmsMessage,
   listGraphicMailCms,
   listPublishedGraphicMailMessages,
+  getPublishedGraphicMailMessage,
   resetGraphicMailCmsStore,
   setGraphicMailCmsStatus,
   updateGraphicMailCmsMessage,
@@ -68,6 +69,33 @@ test('Graphic Mail CMS accepts uploaded PDF/image metadata and preserves it thro
   assert.equal(edited.assetUrl, pdfPayload.assetUrl);
   assert.equal(setGraphicMailCmsStatus(created.id, 'published').contentType, 'pdf');
   assert.equal(listPublishedGraphicMailMessages(['tender'])[0]?.assetName, 'tender-pack.pdf');
+});
+
+test('newspaper premium content requires an edition, pages, and reader notes, then exposes only published reader items', () => {
+  const newspaperPayload = {
+    ...validPayload,
+    bodyText: '',
+    contentType: 'newspaper',
+    editionId: 'edition-42',
+    editionUniqueId: 'edition-public-42',
+    editionTitle: 'Daily Graphic — Morning Edition',
+    publicationName: 'Daily Graphic',
+    publicationDate: '2026-12-12',
+    pageNumbers: [2, 6, 9],
+    notes: 'Read the procurement notice on page 6 and check the submission deadline.',
+  };
+  assert.equal(validateGraphicMailCmsPayload(newspaperPayload).errors.length, 0);
+  assert.ok(validateGraphicMailCmsPayload({ ...newspaperPayload, pageNumbers: [], notes: '' }).errors.includes('Select at least one page in the newspaper edition.'));
+  assert.ok(validateGraphicMailCmsPayload({ ...newspaperPayload, pageNumbers: [0, -1] }).errors.includes('Select at least one page in the newspaper edition.'));
+
+  resetGraphicMailCmsStore();
+  const item = createGraphicMailCmsMessage(newspaperPayload);
+  assert.deepEqual(item.pageNumbers, [2, 6, 9]);
+  assert.equal(getPublishedGraphicMailMessage(item.id), null);
+  const updated = updateGraphicMailCmsMessage(item.id, { ...newspaperPayload, pageNumbers: [6, 9] });
+  assert.deepEqual(updated.pageNumbers, [6, 9]);
+  setGraphicMailCmsStatus(item.id, 'published');
+  assert.deepEqual(getPublishedGraphicMailMessage(item.id)?.pageNumbers, [6, 9]);
 });
 
 test('Graphic Mail CMS supports draft, edit, scheduled, publish/feed filtering and delete lifecycle', () => {

@@ -1,7 +1,7 @@
 import { normalizeContentSelection, PREMIUM_CONTENT_CATEGORIES } from './contentCategories.ts';
 
 export type GraphicMailCmsStatus = 'draft' | 'scheduled' | 'published' | 'archived';
-export type GraphicMailContentType = 'text' | 'pdf' | 'image';
+export type GraphicMailContentType = 'text' | 'pdf' | 'image' | 'newspaper';
 export type PremiumMailCategoryId = (typeof PREMIUM_CONTENT_CATEGORIES)[number]['id'];
 export const GRAPHIC_MAIL_MAX_ASSET_BYTES = 20 * 1024 * 1024;
 
@@ -15,6 +15,13 @@ export interface GraphicMailCmsMessage {
   assetName: string;
   assetMimeType: string;
   assetSize: number;
+  editionId: string;
+  editionUniqueId: string;
+  editionTitle: string;
+  publicationName: string;
+  publicationDate: string;
+  pageNumbers: number[];
+  notes: string;
   categoryIds: PremiumMailCategoryId[];
   sourceName: string;
   sourceUrl: string;
@@ -34,6 +41,13 @@ export interface GraphicMailCmsPayload {
   assetName?: unknown;
   assetMimeType?: unknown;
   assetSize?: unknown;
+  editionId?: unknown;
+  editionUniqueId?: unknown;
+  editionTitle?: unknown;
+  publicationName?: unknown;
+  publicationDate?: unknown;
+  pageNumbers?: unknown;
+  notes?: unknown;
   categoryIds?: unknown;
   sourceName?: unknown;
   sourceUrl?: unknown;
@@ -42,7 +56,7 @@ export interface GraphicMailCmsPayload {
 }
 
 const VALID_STATUSES = new Set<GraphicMailCmsStatus>(['draft', 'scheduled', 'published', 'archived']);
-const VALID_CONTENT_TYPES = new Set<GraphicMailContentType>(['text', 'pdf', 'image']);
+const VALID_CONTENT_TYPES = new Set<GraphicMailContentType>(['text', 'pdf', 'image', 'newspaper']);
 const IMAGE_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const PREMIUM_IDS = new Set<string>(PREMIUM_CONTENT_CATEGORIES.map(category => category.id));
 
@@ -64,7 +78,7 @@ export function validateGraphicMailCmsPayload(
     ? rawContentType as GraphicMailContentType
     : 'text';
   const previewInput = text(input.preview ?? existing?.preview, 400);
-  const preview = previewInput || bodyText.replace(/\s+/g, ' ').slice(0, 220) || subject;
+  const preview = previewInput || text(input.notes ?? existing?.notes, 8000).replace(/\s+/g, ' ').slice(0, 220) || bodyText.replace(/\s+/g, ' ').slice(0, 220) || subject;
   const rawCategories = input.categoryIds ?? existing?.categoryIds ?? [];
   const categoryIds = normalizeContentSelection(rawCategories)
     .filter((id): id is PremiumMailCategoryId => PREMIUM_IDS.has(id));
@@ -75,6 +89,16 @@ export function validateGraphicMailCmsPayload(
   const assetMimeType = text(input.assetMimeType ?? existing?.assetMimeType, 100).toLowerCase();
   const assetSizeRaw = input.assetSize ?? existing?.assetSize ?? 0;
   const assetSize = Number.isFinite(Number(assetSizeRaw)) ? Math.max(0, Math.floor(Number(assetSizeRaw))) : 0;
+  const editionId = text(input.editionId ?? existing?.editionId, 160);
+  const editionUniqueId = text(input.editionUniqueId ?? existing?.editionUniqueId, 160);
+  const editionTitle = text(input.editionTitle ?? existing?.editionTitle, 240);
+  const publicationName = text(input.publicationName ?? existing?.publicationName, 160);
+  const publicationDate = text(input.publicationDate ?? existing?.publicationDate, 40);
+  const notes = text(input.notes ?? existing?.notes, 8000);
+  const rawPageNumbers = input.pageNumbers ?? existing?.pageNumbers ?? [];
+  const pageNumbers = Array.isArray(rawPageNumbers)
+    ? [...new Set(rawPageNumbers.map(Number).filter(value => Number.isInteger(value) && value > 0 && value <= 1000))].sort((a, b) => a - b)
+    : [];
   const statusValue = input.status ?? existing?.status ?? 'draft';
   const status = typeof statusValue === 'string' && VALID_STATUSES.has(statusValue as GraphicMailCmsStatus)
     ? statusValue as GraphicMailCmsStatus
@@ -96,12 +120,20 @@ export function validateGraphicMailCmsPayload(
   if (rawContentType !== undefined && !VALID_CONTENT_TYPES.has(rawContentType as GraphicMailContentType)) {
     errors.push('Choose a valid content type.');
   }
-  if (contentType !== 'text') {
+  if (contentType === 'pdf' || contentType === 'image') {
     if (!assetUrl.startsWith('/api/v1/cms/premium-content/assets/')) errors.push('Upload a PDF or image for this content type.');
     if (!assetName || !assetSize) errors.push('Uploaded asset details are missing. Please upload the file again.');
     if (assetSize > GRAPHIC_MAIL_MAX_ASSET_BYTES) errors.push('The uploaded file exceeds the 20 MB limit.');
     if (contentType === 'pdf' && assetMimeType !== 'application/pdf') errors.push('Upload a PDF document.');
     if (contentType === 'image' && !IMAGE_MIME_TYPES.has(assetMimeType)) errors.push('Upload a JPEG, PNG, or WebP image.');
+  }
+  if (contentType === 'newspaper') {
+    if (!editionId || !editionUniqueId) errors.push('Select a newspaper edition.');
+    if (!editionTitle || !publicationName) errors.push('The selected newspaper edition is missing publication details.');
+    if (!pageNumbers.length) errors.push('Select at least one page in the newspaper edition.');
+    if (Array.isArray(rawPageNumbers) && rawPageNumbers.length !== pageNumbers.length) errors.push('Enter valid, unique page numbers from 1 to 1000.');
+    if (pageNumbers.length > 200) errors.push('Select no more than 200 pages for one premium content item.');
+    if (!notes) errors.push('Add notes to guide the reader.');
   }
   if (rawScheduledAt && !scheduledAt) errors.push('Enter a valid scheduled date and time.');
   if (status === 'scheduled' && !scheduledAt) errors.push('Choose a date and time to schedule this notice.');
@@ -128,15 +160,22 @@ export function validateGraphicMailCmsPayload(
     data: {
       subject,
       preview,
-      bodyText,
+      bodyText: contentType === 'newspaper' ? '' : bodyText,
       contentType,
-      assetUrl: contentType === 'text' ? '' : assetUrl,
-      assetName: contentType === 'text' ? '' : assetName,
-      assetMimeType: contentType === 'text' ? '' : assetMimeType,
-      assetSize: contentType === 'text' ? 0 : assetSize,
+      assetUrl: contentType === 'pdf' || contentType === 'image' ? assetUrl : '',
+      assetName: contentType === 'pdf' || contentType === 'image' ? assetName : '',
+      assetMimeType: contentType === 'pdf' || contentType === 'image' ? assetMimeType : '',
+      assetSize: contentType === 'pdf' || contentType === 'image' ? assetSize : 0,
+      editionId: contentType === 'newspaper' ? editionId : '',
+      editionUniqueId: contentType === 'newspaper' ? editionUniqueId : '',
+      editionTitle: contentType === 'newspaper' ? editionTitle : '',
+      publicationName: contentType === 'newspaper' ? publicationName : '',
+      publicationDate: contentType === 'newspaper' ? publicationDate : '',
+      pageNumbers: contentType === 'newspaper' ? pageNumbers : [],
+      notes: contentType === 'newspaper' ? notes : '',
       categoryIds,
-      sourceName,
-      sourceUrl,
+      sourceName: contentType === 'newspaper' ? publicationName : sourceName,
+      sourceUrl: contentType === 'newspaper' ? '' : sourceUrl,
       scheduledAt: status === 'scheduled' ? scheduledAt : null,
       publishedAt,
       status,

@@ -16,7 +16,7 @@
     <div class="bg-white shadow-sm border-b border-gray-100">
       <div class="max-w-9xl mx-auto px-4 sm:px-6 lg:px-8 py-3 md:py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <!-- Breadcrumb -->
-        <div class="flex items-center text-xs sm:text-sm text-gray-600 overflow-x-auto whitespace-nowrap scrollbar-hide pb-1 md:pb-0">
+        <div v-if="!premiumContentId" class="flex items-center text-xs sm:text-sm text-gray-600 overflow-x-auto whitespace-nowrap scrollbar-hide pb-1 md:pb-0">
           <NuxtLink to="/" class="hover:text-red-600 transition-colors">Home</NuxtLink>
           <span class="mx-1.5 text-gray-400">›</span>
           <NuxtLink to="/newspapers" class="hover:text-red-600 transition-colors">Newspapers</NuxtLink>
@@ -25,7 +25,7 @@
         </div>
 
         <!-- Desktop/Mobile Controls -->
-        <div class="flex items-center gap-2 sm:gap-3">
+        <div v-if="!premiumContentId" class="flex items-center gap-2 sm:gap-3">
           <div class="flex-1 md:flex-none">
             <select v-model="selectedPublication" class="w-full md:w-auto border border-gray-300 rounded-lg px-2 sm:px-5 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-700 bg-white focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none transition-all">
               <option disabled value="">Select Publication</option>
@@ -55,15 +55,22 @@
             Back
           </button>
         </div>
+        <NuxtLink v-else to="/graphic-mail" class="inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 text-xs font-bold text-gray-700 hover:bg-gray-50" aria-label="Back to Graphic Mail"><ChevronLeftIcon class="h-4 w-4" /> Graphic Mail</NuxtLink>
       </div>
     </div>
 
-    <div class="max-w-8xl mx-auto mt-8 bg-white rounded-lg shadow p-2 sm:p-6 overflow-hidden">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-4 gap-4 px-4 sm:px-0">
-        <h1 class="text-2xl font-bold text-gray-900">{{ newspaperTitle }}</h1>
+    <div class="mx-auto mt-2 max-w-8xl overflow-hidden bg-white p-2 sm:mt-6 sm:rounded-lg sm:p-4" :class="premiumContentId ? 'rounded-none shadow-none' : 'shadow'">
+      <div v-if="premiumContentId && premiumContent" class="mb-2 rounded-xl border border-blue-100 bg-blue-50 px-3 py-3 sm:mb-4 sm:px-5">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-blue-800">Premium content · selected newspaper pages</p>
+        <h1 class="mt-1 text-base font-bold text-gray-900 sm:text-lg">{{ premiumContent.subject }}</h1>
+        <p class="mt-1 text-xs leading-5 text-gray-700">{{ premiumContent.notes }}</p>
+        <p class="mt-2 text-[11px] font-semibold text-blue-900">{{ newspaperTitle }} · Page{{ premiumContent.pageNumbers.length === 1 ? '' : 's' }} {{ premiumContent.pageNumbers.join(', ') }}</p>
+      </div>
+      <div v-else-if="!premiumContentId" class="mb-2 flex items-center justify-between gap-3 px-2 py-1 sm:mb-4 sm:px-0">
+        <h1 class="truncate text-lg font-bold text-gray-900 sm:text-2xl">{{ newspaperTitle }}</h1>
       </div>
       
-      <div class="flex justify-center items-center bg-gray-100 rounded-lg overflow-hidden relative border border-gray-200" style="height: calc(100dvh - 130px); min-height: 400px;">
+      <div class="relative flex items-center justify-center overflow-hidden border border-gray-200 bg-gray-100" :class="premiumContentId ? 'rounded-xl' : 'rounded-lg'" :style="{ height: premiumContentId ? 'calc(100dvh - 190px)' : 'calc(100dvh - 130px)', minHeight: premiumContentId ? '300px' : '400px' }">
           <!-- Loading state -->
           <div v-if="isLoading" class="absolute inset-0 flex flex-col items-center justify-center bg-white z-20 transition-all duration-300">
               <div class="relative w-20 h-20 mb-6">
@@ -75,6 +82,12 @@
               </div>
               <p class="text-xl font-bold text-gray-900 tracking-tight">{{ loaderMessage }}</p>
               <p class="text-sm text-gray-500 mt-2">Please wait while we fetch your publication</p>
+          </div>
+
+          <div v-else-if="premiumContentId && premiumContentError" class="flex flex-col items-center justify-center bg-white p-6 text-center sm:p-12">
+            <h2 class="text-lg font-bold text-gray-900">Premium content unavailable</h2>
+            <p class="mt-2 max-w-md text-sm leading-6 text-gray-600">{{ premiumContentError }}</p>
+            <NuxtLink to="/graphic-mail" class="mt-5 inline-flex min-h-11 items-center rounded-lg bg-blue-700 px-4 text-sm font-bold text-white hover:bg-blue-800">Back to Graphic Mail</NuxtLink>
           </div>
 
           <!-- No Access state -->
@@ -96,10 +109,11 @@
           <!-- Reader state -->
           <ClientOnly v-else>
             <NewspaperReader
-              :key="assetUrl"
+              :key="`${assetUrl}:${premiumContentId}`"
               :pdf-url="assetUrl"
-              :title="newspaperTitle"
-              class="w-full h-full border-0 shadow-2xl rounded-b-lg overflow-hidden"
+              :title="premiumContent?.editionTitle || newspaperTitle"
+              :allowed-pages="premiumContentId ? premiumContent?.pageNumbers ?? [] : undefined"
+              class="h-full w-full overflow-hidden border-0 shadow-2xl"
               @document-loaded="handleDocumentLoaded"
               @page-view="handlePageView"
             />
@@ -118,10 +132,12 @@ import type {
   PdfReaderPageViewEvent,
   Publication,
 } from "~/models";
-import { Lock, FileText, Search } from 'lucide-vue-next';
+import { ChevronLeft as ChevronLeftIcon, Lock, FileText, Search } from 'lucide-vue-next';
 import { useWindowSize } from '@vueuse/core';
 import { useBasicAuthStore } from '~/stores/basic-user-auth';
 import { getAdminNewsPaperDetails } from '~/services/admin';
+import { fetchPublishedPremiumContentReaderItem } from '~/services/graphicMailCms';
+import type { GraphicMailCmsMessage } from '~/utils/graphicMailCms';
 import {
   createPdfPageViewTracker,
   resolveEngagementDeviceType,
@@ -143,6 +159,9 @@ const isAdminUser = computed(
 );
 
 const newspaperId = route.params.id as string;
+const premiumContentId = computed(() => String(route.query.premiumContentId || ''));
+const premiumContent = ref<GraphicMailCmsMessage | null>(null);
+const premiumContentError = ref('');
 const newspaperTitle = ref('');
 const assetUrl = ref('');
 const isLoading = ref(true);
@@ -340,6 +359,19 @@ onMounted( async() => {
   newspaperTitle.value = paper.title;
   selectedPublication.value = paper.publicationId;
   selectedDate.value = (paper.publicationDate || '').split('T')[0];
+
+  if (premiumContentId.value) {
+    try {
+      const item = await fetchPublishedPremiumContentReaderItem(premiumContentId.value);
+      if (item.contentType !== 'newspaper' || item.editionUniqueId !== newspaperId || !item.pageNumbers?.length) {
+        premiumContentError.value = 'This premium content does not match the selected newspaper edition or has no available pages.';
+      } else {
+        premiumContent.value = item;
+      }
+    } catch (error: any) {
+      premiumContentError.value = error?.data?.statusMessage || 'This premium content is no longer available.';
+    }
+  }
   accessGranted.value = true;
 
   // Build the proxy URL: the server handler validates the subscription

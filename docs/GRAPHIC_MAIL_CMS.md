@@ -1,6 +1,6 @@
 # Premium Content CMS
 
-The admin UI is available at `/admin/content-management/premium-content` under **Content → Premium Content**. It supports creating/editing text notices, PDF documents, or images, category targeting, search and filtering, draft/publish/archive actions, and scheduled publication. Scheduled items are promoted to published the next time the CMS or inbox feed is read after their scheduled time. In Graphic Mail, text details render as readable copy, PDFs open in an embedded viewer with a new-tab fallback, and images display inline.
+The admin UI is available at `/admin/content-management/premium-content` under **Content → Premium Content**. The creation wizard selects a newspaper edition, marks one or more PDF page numbers, then adds a headline, reader guidance notes, category targeting, and publication timing. Scheduled items are promoted to published the next time the CMS or inbox feed is read after their scheduled time. In Graphic Mail, each item links to `/newspapers/:editionId/open?premiumContentId=:id`; that reading context exposes navigation only for its selected pages. Opening an edition without a premium-content ID keeps the regular full-edition reader behavior. Legacy text/PDF/image notices remain supported for existing records.
 
 ## Local Nuxt API contract
 
@@ -12,8 +12,9 @@ The admin UI is available at `/admin/content-management/premium-content` under *
 - `POST /api/v1/cms/premium-content/:id/status` — change lifecycle status.
 - `DELETE /api/v1/cms/premium-content/:id` — delete a notice.
 - `GET /api/v1/cms/premium-content/feed?categoryIds=vacancy,tender` — return published notices matching selected categories to the Graphic Mail inbox.
+- `GET /api/v1/cms/premium-content/reader/:id` — return one published item for the newspaper reader context.
 
-The authoring payload uses `subject`, `preview`, `bodyText`, `contentType`, `assetUrl`, `assetName`, `assetMimeType`, `assetSize`, `categoryIds`, `sourceName`, `sourceUrl`, `status`, and `scheduledAt`. `contentType` is `text`, `pdf`, or `image`; PDF/image records require uploaded asset metadata, and text details are required only for `text`. Uploads are limited to 20 MiB, accept PDF/JPEG/PNG/WebP, and are signature-checked against their file extensions and MIME types. Files are stored locally under `.data/premium-content-assets` by default (override with `NUXT_PREMIUM_CONTENT_ASSET_DIR`); ensure that directory is persisted in deployment. Only the eight premium category IDs are accepted. Source URLs are restricted to HTTP(S).
+The authoring payload includes `editionId`, `editionUniqueId`, `editionTitle`, `publicationName`, `publicationDate`, `pageNumbers`, and `notes` for newspaper-based premium content, alongside `subject`, `preview`, `categoryIds`, `status`, and `scheduledAt`. Page numbers are unique positive integers (maximum 200 selected pages per item). `contentType: newspaper` requires an edition, at least one selected page, and reader notes. Legacy `text`, `pdf`, and `image` payloads remain supported; their uploaded PDF/image assets are limited to 20 MiB and stored under `.data/premium-content-assets` by default.
 
 ## Persistence and delivery boundary
 

@@ -22,6 +22,7 @@ import {
 import {
   createGraphicMailCmsMessage,
   deleteGraphicMailCmsMessage,
+  getPublishedGraphicMailMessage,
   listGraphicMailCms,
   listPublishedGraphicMailMessages,
   setGraphicMailCmsStatus,
@@ -76,6 +77,19 @@ export default defineEventHandler(async (event) => {
   }
 
   // ── Premium content CMS ───────────────────────────────────────────────────
+
+  if (route.startsWith('premium-content/reader/') && method === 'GET') {
+    const id = route.slice('premium-content/reader/'.length);
+    const message = getPublishedGraphicMailMessage(id);
+    if (!message) throw createError({ statusCode: 404, statusMessage: 'Published premium content not found.' });
+    return {
+      success: true,
+      message: 'Published premium content loaded.',
+      unAuthorizedRequest: false,
+      error: null,
+      result: message,
+    };
+  }
 
   if (route === 'premium-content/feed' && method === 'GET') {
     const rawCategories = query.categoryIds;
