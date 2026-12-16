@@ -18,6 +18,6 @@ The authoring payload includes `editionId`, `editionUniqueId`, `editionTitle`, `
 
 ## Persistence and delivery boundary
 
-This repository's Nuxt endpoints use a process-memory store, following the existing mock CMS pattern. Records will disappear when the server process restarts and are not yet written to PostgreSQL. The schema in `docs/sql/gnp_graphic_mail_schema.sql` is the target backend model; when it is wired into `gnp-api`, map CMS lifecycle states as `draft → draft`, `scheduled → queued`, `published → sent`, and `archived → cancelled`.
+This repository's Nuxt endpoints use a process-memory store, following the existing mock CMS pattern. Records will disappear when the server process restarts and are not yet written to PostgreSQL. `docs/sql/gnp_premium_content_cms_schema.sql` defines the target table for CMS authoring records; `docs/sql/gnp_graphic_mail_schema.sql` separately defines subscriptions and per-reader inbox delivery. These schemas are not wired into the Nuxt store. When connecting the CMS to the backend delivery model, map lifecycle states as `draft → draft`, `scheduled → queued`, `published → sent`, and `archived → cancelled`.
 
 The inbox feed currently filters published notices by the reader's locally stored category selection. Persistent delivery rows, authenticated subscription entitlement checks, recipient fan-out, and production admin API authorization must be implemented in the backend before this prototype is used for real premium content.
