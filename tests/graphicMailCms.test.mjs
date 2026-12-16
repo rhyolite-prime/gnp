@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateGraphicMailCmsPayload } from '../utils/graphicMailCms.ts';
+import { generatePremiumContentDraft } from '../utils/premiumContentGeneration.ts';
 import {
   createGraphicMailCmsMessage,
   deleteGraphicMailCmsMessage,
@@ -69,6 +70,18 @@ test('Graphic Mail CMS accepts uploaded PDF/image metadata and preserves it thro
   assert.equal(edited.assetUrl, pdfPayload.assetUrl);
   assert.equal(setGraphicMailCmsStatus(created.id, 'published').contentType, 'pdf');
   assert.equal(listPublishedGraphicMailMessages(['tender'])[0]?.assetName, 'tender-pack.pdf');
+});
+
+test('selected premium categories generate an edition- and page-aware headline, summary, and reader guidance', () => {
+  assert.equal(generatePremiumContentDraft([], 'Daily Graphic', [2]), null);
+  const draft = generatePremiumContentDraft(['tender', 'vacancy'], 'Daily Graphic · 15 Dec 2026', [6, 2]);
+  assert.match(draft.subject, /Vacancy opportunity \+ Tender opportunity/);
+  assert.match(draft.subject, /Daily Graphic/);
+  assert.match(draft.preview, /Categories: Vacancy and Tender/);
+  assert.match(draft.preview, /pages 2, 6/);
+  assert.match(draft.notes, /pages 2, 6/);
+  assert.match(draft.notes, /submission method and deadline/);
+  assert.match(draft.notes, /application method and closing date/);
 });
 
 test('newspaper premium content requires an edition, pages, and reader notes, then exposes only published reader items', () => {
