@@ -1,4 +1,4 @@
-import { defineEventHandler, getQuery, readBody, createError } from 'h3';
+import { defineEventHandler, getQuery, readBody, readMultipartFormData, setResponseHeader, createError } from 'h3';
 import {
   listDiscoverCms,
   createDiscoverCmsRecord,
@@ -27,6 +27,7 @@ import {
   setGraphicMailCmsStatus,
   updateGraphicMailCmsMessage,
 } from '~/server/utils/graphicMailCmsStore';
+import { readPremiumContentAsset, storePremiumContentAsset } from '~/server/utils/premiumContentAssetStore';
 
 export default defineEventHandler(async (event) => {
   const slugParam = event.context.params?.slug;
@@ -34,7 +35,47 @@ export default defineEventHandler(async (event) => {
   const method = event.method;
   const query = getQuery(event);
 
-  // ── Graphic Mail premium content CMS ───────────────────────────────────────
+  // ── Premium content assets ─────────────────────────────────────────────────
+
+  if (route === 'premium-content/assets' && method === 'POST') {
+    const parts = await readMultipartFormData(event).catch(() => null);
+    const file = parts?.find(part => part.name === 'file' && Boolean(part.filename));
+    if (!file?.data?.length || !file.filename) {
+      throw createError({ statusCode: 400, statusMessage: 'Choose a PDF or image file to upload.' });
+    }
+    try {
+      const asset = await storePremiumContentAsset({
+        filename: file.filename,
+        mimeType: file.type || '',
+        data: file.data,
+      });
+      return {
+        success: true,
+        message: 'Premium content file uploaded.',
+        unAuthorizedRequest: false,
+        error: null,
+        result: asset,
+      };
+    } catch (err: any) {
+      throw createError({ statusCode: 400, statusMessage: err?.message || 'Unable to store this file.' });
+    }
+  }
+
+  if (route.startsWith('premium-content/assets/') && method === 'GET') {
+    const assetKey = route.slice('premium-content/assets/'.length);
+    try {
+      const asset = await readPremiumContentAsset(assetKey);
+      setResponseHeader(event, 'Content-Type', asset.mimeType);
+      setResponseHeader(event, 'Content-Disposition', `inline; filename="${asset.fileName}"`);
+      setResponseHeader(event, 'X-Content-Type-Options', 'nosniff');
+      setResponseHeader(event, 'Cache-Control', 'private, max-age=300');
+      return asset.data;
+    } catch (err: any) {
+      throw createError({ statusCode: 404, statusMessage: err?.message || 'Asset not found.' });
+    }
+  }
+
+  // ── Premium content CMS ───────────────────────────────────────────────────
 
   if (route === 'premium-content/feed' && method === 'GET') {
     const rawCategories = query.categoryIds;

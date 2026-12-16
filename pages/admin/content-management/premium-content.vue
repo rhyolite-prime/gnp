@@ -114,7 +114,7 @@
               <DialogPanel class="w-full max-w-5xl overflow-hidden rounded-2xl bg-white shadow-2xl">
                 <div class="flex items-start justify-between gap-4 border-b border-gray-200 px-5 py-4 sm:px-7">
                   <div>
-                    <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-primary-700">Graphic Mail</p>
+                    <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-primary-700">Premium Content</p>
                     <DialogTitle class="mt-1 text-xl font-bold text-gray-900">{{ editingId ? 'Edit premium notice' : 'Create premium notice' }}</DialogTitle>
                     <p class="mt-1 text-xs text-gray-500">Write the full notice readers will see in their mail inbox.</p>
                   </div>
@@ -137,13 +137,31 @@
                       </div>
                     </fieldset>
                     <div>
+                      <label for="gm-content-type" class="mb-1.5 block text-xs font-bold text-gray-700">Content details format</label>
+                      <select id="gm-content-type" v-model="form.contentType" class="w-full rounded-lg border-gray-300 text-sm focus:border-primary-500 focus:ring-primary-500">
+                        <option value="text">Text notice</option>
+                        <option value="pdf">PDF document</option>
+                        <option value="image">Image</option>
+                      </select>
+                    </div>
+                    <div>
                       <label for="gm-preview" class="mb-1.5 block text-xs font-bold text-gray-700">Inbox preview <span class="font-normal text-gray-500">(optional)</span></label>
                       <textarea id="gm-preview" v-model="form.preview" rows="2" maxlength="400" class="w-full rounded-lg border-gray-300 text-sm focus:border-primary-500 focus:ring-primary-500" placeholder="Short summary shown in the message list" />
                     </div>
-                    <div>
+                    <div v-if="form.contentType === 'text'">
                       <label for="gm-body" class="mb-1.5 block text-xs font-bold text-gray-700">Full notice details <span class="text-red-600">*</span></label>
-                      <textarea id="gm-body" v-model="form.bodyText" required rows="9" maxlength="30000" class="w-full rounded-lg border-gray-300 text-sm leading-6 focus:border-primary-500 focus:ring-primary-500" placeholder="Include eligibility, requirements, dates, how to apply, and contact details." />
+                      <textarea id="gm-body" v-model="form.bodyText" :required="form.contentType === 'text'" rows="9" maxlength="30000" class="w-full rounded-lg border-gray-300 text-sm leading-6 focus:border-primary-500 focus:ring-primary-500" placeholder="Include eligibility, requirements, dates, how to apply, and contact details." />
                       <p class="mt-1 text-right text-[10px] text-gray-400">{{ form.bodyText.length }}/30,000</p>
+                    </div>
+                    <div v-else class="space-y-2">
+                      <label for="gm-asset" class="mb-1.5 block text-xs font-bold text-gray-700">{{ form.contentType === 'pdf' ? 'PDF document' : 'Image file' }} <span class="text-red-600">*</span></label>
+                      <input id="gm-asset" type="file" :accept="form.contentType === 'pdf' ? 'application/pdf,.pdf' : 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp'" class="block w-full rounded-lg border border-gray-300 bg-white text-sm file:mr-3 file:border-0 file:bg-gray-100 file:px-3 file:py-2" @change="uploadSelectedAsset" />
+                      <p class="text-xs text-gray-500">PDF, JPEG, PNG or WebP · max 20 MiB. Upload a new file to replace the current one.</p>
+                      <div v-if="form.assetUrl" class="flex items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white p-3 text-xs">
+                        <a :href="form.assetUrl" target="_blank" rel="noopener" class="min-w-0 truncate font-semibold text-primary-700 hover:underline">{{ form.assetName || 'View current file' }}</a>
+                        <button type="button" class="shrink-0 font-semibold text-red-700 hover:underline" @click="clearAsset">Remove</button>
+                      </div>
+                      <p v-if="isUploadingAsset" class="text-xs font-semibold text-primary-700">Uploading file…</p>
                     </div>
                     <div class="grid gap-4 sm:grid-cols-2">
                       <div>
@@ -225,13 +243,14 @@ import {
   XMarkIcon,
 } from '@heroicons/vue/24/outline';
 import { PREMIUM_CONTENT_CATEGORIES } from '~/utils/contentCategories';
-import type { GraphicMailCmsMessage, GraphicMailCmsStatus, PremiumMailCategoryId } from '~/utils/graphicMailCms';
+import type { GraphicMailCmsMessage, GraphicMailCmsStatus, GraphicMailContentType, PremiumMailCategoryId } from '~/utils/graphicMailCms';
 import {
   createGraphicMailCmsMessage,
   deleteGraphicMailCmsMessage,
   fetchGraphicMailCms,
   setGraphicMailCmsMessageStatus,
   updateGraphicMailCmsMessage,
+  uploadPremiumContentAsset,
 } from '~/services/graphicMailCms';
 
 definePageMeta({ layout: 'admin', middleware: ['admin-auth'] });
@@ -244,6 +263,7 @@ const isLoading = ref(true);
 const loadError = ref('');
 const editorOpen = ref(false);
 const isSaving = ref(false);
+const isUploadingAsset = ref(false);
 const editingId = ref<string | null>(null);
 const formError = ref('');
 const filters = reactive({ q: '', categoryId: 'all', status: 'all' });
@@ -251,6 +271,11 @@ const form = reactive({
   subject: '',
   preview: '',
   bodyText: '',
+  contentType: 'text' as GraphicMailContentType,
+  assetUrl: '',
+  assetName: '',
+  assetMimeType: '',
+  assetSize: 0,
   categoryIds: [] as PremiumMailCategoryId[],
   sourceName: '',
   sourceUrl: '',
@@ -290,7 +315,7 @@ function resetForm() {
   editingId.value = null;
   formError.value = '';
   Object.assign(form, {
-    subject: '', preview: '', bodyText: '', categoryIds: [], sourceName: '', sourceUrl: '', status: 'draft', scheduledAtLocal: '',
+    subject: '', preview: '', bodyText: '', contentType: 'text', assetUrl: '', assetName: '', assetMimeType: '', assetSize: 0, categoryIds: [], sourceName: '', sourceUrl: '', status: 'draft', scheduledAtLocal: '',
   });
 }
 function openCreate() {
@@ -311,6 +336,11 @@ function openEdit(item: GraphicMailCmsMessage) {
     subject: item.subject,
     preview: item.preview,
     bodyText: item.bodyText,
+    contentType: item.contentType || 'text',
+    assetUrl: item.assetUrl || '',
+    assetName: item.assetName || '',
+    assetMimeType: item.assetMimeType || '',
+    assetSize: item.assetSize || 0,
     categoryIds: [...item.categoryIds],
     sourceName: item.sourceName,
     sourceUrl: item.sourceUrl,
@@ -323,8 +353,44 @@ function closeEditor() {
   if (isSaving.value) return;
   editorOpen.value = false;
 }
+async function uploadSelectedAsset(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+  formError.value = '';
+  isUploadingAsset.value = true;
+  try {
+    const asset = await uploadPremiumContentAsset(file);
+    if (asset.contentType !== form.contentType) {
+      throw new Error(form.contentType === 'pdf' ? 'Choose a PDF document.' : 'Choose an image file.');
+    }
+    Object.assign(form, {
+      assetUrl: asset.assetUrl,
+      assetName: asset.assetName,
+      assetMimeType: asset.assetMimeType,
+      assetSize: asset.assetSize,
+    });
+  } catch (err: any) {
+    formError.value = err?.data?.statusMessage || err?.message || 'Unable to upload this file.';
+  } finally {
+    isUploadingAsset.value = false;
+    input.value = '';
+  }
+}
+function clearAsset() {
+  Object.assign(form, { assetUrl: '', assetName: '', assetMimeType: '', assetSize: 0 });
+}
+
 async function saveMessage() {
   formError.value = '';
+  if (isUploadingAsset.value) {
+    formError.value = 'Wait for the file upload to finish before saving.';
+    return;
+  }
+  if (form.contentType !== 'text' && !form.assetUrl) {
+    formError.value = 'Upload a PDF or image before saving this notice.';
+    return;
+  }
   if (!form.categoryIds.length) {
     formError.value = 'Choose at least one premium category.';
     return;
@@ -341,7 +407,12 @@ async function saveMessage() {
   const payload = {
     subject: form.subject,
     preview: form.preview,
-    bodyText: form.bodyText,
+    bodyText: form.contentType === 'text' ? form.bodyText : '',
+    contentType: form.contentType,
+    assetUrl: form.assetUrl,
+    assetName: form.assetName,
+    assetMimeType: form.assetMimeType,
+    assetSize: form.assetSize,
     categoryIds: [...form.categoryIds],
     sourceName: form.sourceName,
     sourceUrl: form.sourceUrl,
