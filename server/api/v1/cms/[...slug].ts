@@ -19,12 +19,112 @@ import {
   buildRememberWhenPrompt,
   generateSimulatedRememberWhen,
 } from '~/utils/rememberWhenPrompt';
+import {
+  createGraphicMailCmsMessage,
+  deleteGraphicMailCmsMessage,
+  listGraphicMailCms,
+  listPublishedGraphicMailMessages,
+  setGraphicMailCmsStatus,
+  updateGraphicMailCmsMessage,
+} from '~/server/utils/graphicMailCmsStore';
 
 export default defineEventHandler(async (event) => {
   const slugParam = event.context.params?.slug;
   const route = Array.isArray(slugParam) ? slugParam.join('/') : slugParam || '';
   const method = event.method;
   const query = getQuery(event);
+
+  // ── Graphic Mail premium content CMS ───────────────────────────────────────
+
+  if (route === 'premium-content/feed' && method === 'GET') {
+    const rawCategories = query.categoryIds;
+    const categoryIds = (Array.isArray(rawCategories) ? rawCategories : String(rawCategories || '').split(','))
+      .map(value => String(value).trim())
+      .filter(Boolean);
+    return {
+      success: true,
+      message: 'Published Graphic Mail notices loaded.',
+      unAuthorizedRequest: false,
+      error: null,
+      result: listPublishedGraphicMailMessages(categoryIds),
+    };
+  }
+
+  if (route === 'premium-content' && method === 'GET') {
+    return {
+      success: true,
+      message: 'Graphic Mail CMS content loaded.',
+      unAuthorizedRequest: false,
+      error: null,
+      result: listGraphicMailCms({
+        q: query.q ? String(query.q) : undefined,
+        status: query.status ? String(query.status) : undefined,
+        categoryId: query.categoryId ? String(query.categoryId) : undefined,
+      }),
+    };
+  }
+
+  if (route === 'premium-content' && method === 'POST') {
+    const body = await readBody(event).catch(() => ({}));
+    try {
+      return {
+        success: true,
+        message: 'Graphic Mail notice created.',
+        unAuthorizedRequest: false,
+        error: null,
+        result: createGraphicMailCmsMessage(body || {}),
+      };
+    } catch (err: any) {
+      throw createError({ statusCode: 400, statusMessage: err?.message || 'Invalid Graphic Mail notice.' });
+    }
+  }
+
+  if (route.startsWith('premium-content/') && route.endsWith('/status') && method === 'POST') {
+    const id = route.slice('premium-content/'.length, -'/status'.length);
+    const body = await readBody(event).catch(() => ({}));
+    try {
+      return {
+        success: true,
+        message: 'Graphic Mail notice status updated.',
+        unAuthorizedRequest: false,
+        error: null,
+        result: setGraphicMailCmsStatus(id, body?.status, body?.scheduledAt),
+      };
+    } catch (err: any) {
+      const notFound = err?.message?.includes('not found');
+      throw createError({ statusCode: notFound ? 404 : 400, statusMessage: err?.message || 'Could not update Graphic Mail status.' });
+    }
+  }
+
+  if (route.startsWith('premium-content/') && method === 'PUT') {
+    const id = route.slice('premium-content/'.length);
+    const body = await readBody(event).catch(() => ({}));
+    try {
+      return {
+        success: true,
+        message: 'Graphic Mail notice updated.',
+        unAuthorizedRequest: false,
+        error: null,
+        result: updateGraphicMailCmsMessage(id, body || {}),
+      };
+    } catch (err: any) {
+      const notFound = err?.message?.includes('not found');
+      throw createError({ statusCode: notFound ? 404 : 400, statusMessage: err?.message || 'Could not update Graphic Mail notice.' });
+    }
+  }
+
+  if (route.startsWith('premium-content/') && method === 'DELETE') {
+    const id = route.slice('premium-content/'.length);
+    const deleted = deleteGraphicMailCmsMessage(id);
+    if (!deleted) throw createError({ statusCode: 404, statusMessage: 'Graphic Mail notice not found.' });
+    return {
+      success: true,
+      message: 'Graphic Mail notice deleted.',
+      unAuthorizedRequest: false,
+      error: null,
+      result: { id, deleted: true },
+    };
+  }
 
   // ── Discover CMS ───────────────────────────────────────────────────────────
 

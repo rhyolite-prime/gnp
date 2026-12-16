@@ -224,6 +224,7 @@ const navigation = [
       { name: 'Videos', href: '/admin/content-management/videos', permission: 'content.videos.view' },
       { name: 'Audios', href: '/admin/content-management/audios', permission: 'content.audios.view' },
       { name: 'Discover Feed', href: '/admin/content-management/discover' },
+      { name: 'Premium Content', href: '/admin/content-management/premium-content' },
       { name: 'Remember When', href: '/admin/content-management/remember-when' },
       //{ name: 'Ingestion Jobs', href: '/admin/content-management/ingestion-jobs' },
     ],
