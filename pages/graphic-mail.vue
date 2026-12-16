@@ -164,10 +164,13 @@
                       <div><dt class="text-slate-500">Source</dt><dd class="mt-1 font-semibold text-slate-800">{{ selectedMessage.source }}</dd></div>
                       <div v-if="selectedMessage.pageNumber"><dt class="text-slate-500">Newspaper page</dt><dd class="mt-1 font-semibold text-slate-800">{{ selectedMessage.pageNumber }}</dd></div>
                     </dl>
-                    <NuxtLink v-if="!selectedMessage.isSample" :to="selectedMessage.href" class="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                    <NuxtLink v-if="!selectedMessage.isSample && selectedMessage.href && selectedMessage.href.startsWith('/')" :to="selectedMessage.href" class="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
                       Open full notice <ArrowTopRightOnSquareIcon class="h-4 w-4" />
                     </NuxtLink>
-                    <span v-else class="mt-6 inline-flex min-h-11 items-center rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-900">Sample preview · no live notice link</span>
+                    <a v-else-if="!selectedMessage.isSample && selectedMessage.href" :href="selectedMessage.href" target="_blank" rel="noopener noreferrer" class="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-800">
+                      Open full notice <ArrowTopRightOnSquareIcon class="h-4 w-4" />
+                    </a>
+                    <span v-else class="mt-6 inline-flex min-h-11 items-center rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-900">{{ selectedMessage.isSample ? 'Sample preview · no live notice link' : 'Full notice details are shown above' }}</span>
                     <p class="mt-3 text-[11px] leading-5 text-slate-500">You’re receiving this alert because this category is included in your Graphic NewsPlus premium content-alert selection.</p>
                   </div>
                 </div>
@@ -203,6 +206,8 @@ import { useContentAlerts } from '~/composables/useContentAlerts';
 import { PREMIUM_CONTENT_CATEGORIES, type ContentCategoryId } from '~/utils/contentCategories';
 import type { ArchiveSearchItem } from '~/models';
 import { GRAPHIC_MAIL_MOCK_MESSAGES } from '~/mocks/graphicMail';
+import { fetchPublishedGraphicMailFeed } from '~/services/graphicMailCms';
+import type { GraphicMailCmsMessage, PremiumMailCategoryId } from '~/utils/graphicMailCms';
 
 useHead({
   title: 'Graphic Mail — Premium Content Alerts | Graphic NewsPlus',
@@ -361,6 +366,21 @@ function toMailMessage(item: ArchiveSearchItem, categoryId: ContentCategoryId): 
     pageNumber: item.pageNumber || undefined,
   };
 }
+function fromCmsMessage(item: GraphicMailCmsMessage, selectedCategoryIds: ContentCategoryId[]): MailMessage {
+  const categoryId = item.categoryIds.find(id => selectedCategoryIds.includes(id)) || item.categoryIds[0]!;
+  const category = PREMIUM_CONTENT_CATEGORIES.find(value => value.id === categoryId)!;
+  return {
+    id: `cms:${item.id}`,
+    subject: item.subject,
+    preview: item.preview,
+    details: item.bodyText,
+    categoryId,
+    categoryLabel: category.label,
+    source: item.sourceName || 'Graphic NewsPlus',
+    date: item.publishedAt || item.updatedAt,
+    href: item.sourceUrl,
+  };
+}
 function shortDate(value: string) {
   if (!value) return '';
   const date = new Date(value);
@@ -378,12 +398,16 @@ async function loadMessages() {
   loadError.value = '';
   sampleNotice.value = '';
   try {
-    const results = await Promise.allSettled(categories.map(async category => {
-      const result = await searchArchives(buildArchiveSearchRequest({ pageNo: 1, pageSize: 20, query: category.query, sortOrder: 'desc' }));
-      return (result.data || []).map(item => toMailMessage(item, category.id));
-    }));
-    const failed = results.filter(result => result.status === 'rejected');
-    const liveMessages = results.flatMap(result => result.status === 'fulfilled' ? result.value : []).sort((a, b) => {
+    const [cmsResults, archiveResults] = await Promise.all([
+      Promise.allSettled([fetchPublishedGraphicMailFeed(categories.map(category => category.id) as PremiumMailCategoryId[])]),
+      Promise.allSettled(categories.map(async category => {
+        const result = await searchArchives(buildArchiveSearchRequest({ pageNo: 1, pageSize: 20, query: category.query, sortOrder: 'desc' }));
+        return (result.data || []).map(item => toMailMessage(item, category.id));
+      })),
+    ]);
+    const failed = [...cmsResults, ...archiveResults].filter(result => result.status === 'rejected');
+    const cmsMessages = cmsResults[0]?.status === 'fulfilled' ? cmsResults[0].value.map(item => fromCmsMessage(item, categories.map(category => category.id))) : [];
+    const liveMessages = [...cmsMessages, ...archiveResults.flatMap(result => result.status === 'fulfilled' ? result.value : [])].sort((a, b) => {
       const aTime = new Date(a.date).getTime() || 0;
       const bTime = new Date(b.date).getTime() || 0;
       return bTime - aTime;
