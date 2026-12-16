@@ -325,19 +325,29 @@ test('NewspaperReader and open.vue are instrumented end-to-end for per-page view
     new URL('../pages/newspapers/[id]/open.vue', import.meta.url),
     'utf8',
   );
+  const graphicMailSource = await readFile(
+    new URL('../pages/graphic-mail.vue', import.meta.url),
+    'utf8',
+  );
 
   // NewspaperReader emits document-loaded and page-view on navigation, not on zoom/resize
   assert.match(readerSource, /defineEmits\(\['document-loaded',\s*'page-view'\]\)/);
   assert.match(readerSource, /emit\('document-loaded',\s*\{\s*totalPages:\s*pdfDoc\.numPages\s*\}\)/);
-  assert.match(readerSource, /notifyPageView\(1,\s*null,\s*'initial'\)/);
+  assert.match(readerSource, /notifyPageView\(initialPage,\s*null,\s*'initial'\)/);
   assert.match(readerSource, /notifyPageView\(target,\s*previousPage,\s*dir\s*>\s*0\s*\?\s*'next'\s*:\s*'previous'\)/);
   assert.match(readerSource, /notifyPageView\(target,\s*previousPage,\s*trigger\)/);
   assert.match(readerSource, /jumpTo\(article\.page,\s*'headline'\)/);
   assert.match(readerSource, /jumpTo\(target,\s*'scrub'\)/);
+  assert.match(readerSource, /allowedPages:\s*\{/);
+  assert.match(readerSource, /function go\(dir\)[\s\S]*?navigationPages\.value\[targetIndex\]/);
+  assert.match(readerSource, /!navigationPages\.value\.includes\(target\)/);
+  assert.match(readerSource, /pageRestricted\.value \? navigationPages\.value/);
 
   // open.vue wires NewspaperReader events to createPdfPageViewTracker and flushes on exit
   assert.match(openPageSource, /@document-loaded="handleDocumentLoaded"/);
   assert.match(openPageSource, /@page-view="handlePageView"/);
+  assert.match(openPageSource, /:allowed-pages="premiumContentId/);
+  assert.match(graphicMailSource, /premiumContentId=\$\{encodeURIComponent\(item\.id\)\}/);
   assert.match(openPageSource, /createPdfPageViewTracker\(/);
   assert.match(openPageSource, /flushEngagementMetrics\('edition_switch'\)/);
   assert.match(openPageSource, /flushEngagementMetrics\('pagehide'\)/);

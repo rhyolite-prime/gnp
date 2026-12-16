@@ -126,6 +126,7 @@
                       <p class="mt-1 truncate text-sm" :class="isRead(message.id) ? 'font-medium text-slate-700' : 'font-bold text-slate-900'">{{ message.subject }}</p>
                       <p class="mt-1 line-clamp-2 text-xs leading-5 text-slate-500">{{ message.preview }}</p>
                       <span v-if="message.contentType === 'pdf' || message.contentType === 'image'" class="mt-2 inline-flex rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-800">{{ message.contentType === 'pdf' ? 'PDF attachment' : 'Image attachment' }}</span>
+                      <span v-else-if="message.contentType === 'newspaper'" class="mt-2 inline-flex rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-800">Newspaper · {{ message.pageNumbers?.length || 0 }} pages</span>
                       <span class="mt-2 inline-flex max-w-full truncate rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">{{ message.categoryLabel }}</span>
                       <span v-if="message.isSample" class="ml-1 mt-2 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">Sample</span>
                     </button>
@@ -163,6 +164,13 @@
                       <iframe :src="selectedMessage.assetUrl" :title="selectedMessage.assetName || selectedMessage.subject" class="h-[75vh] min-h-[520px] w-full rounded-xl border border-slate-200" />
                       <a :href="selectedMessage.assetUrl" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex min-h-10 items-center rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">Open PDF in a new tab</a>
                     </div>
+                    <div v-else-if="selectedMessage.contentType === 'newspaper'" class="mt-6 rounded-2xl border border-blue-100 bg-blue-50 p-4 sm:p-5">
+                      <p class="text-[10px] font-bold uppercase tracking-wider text-blue-800">Newspaper pages</p>
+                      <h3 class="mt-1 text-sm font-bold text-slate-900">{{ selectedMessage.editionTitle || 'Selected newspaper edition' }}</h3>
+                      <p class="mt-1 text-xs text-slate-600">{{ selectedMessage.publicationName }}<span v-if="selectedMessage.publicationDate"> · {{ longDate(selectedMessage.publicationDate) }}</span></p>
+                      <div class="mt-3 flex flex-wrap gap-2"><span v-for="page in selectedMessage.pageNumbers || []" :key="page" class="inline-flex min-h-8 items-center rounded-lg border border-blue-200 bg-white px-2.5 text-xs font-bold text-blue-900">Page {{ page }}</span></div>
+                      <p v-if="selectedMessage.details" class="mt-4 whitespace-pre-line text-sm leading-6 text-slate-700">{{ selectedMessage.details }}</p>
+                    </div>
                     <div v-else class="prose prose-sm mt-6 max-w-none whitespace-pre-line break-words leading-7 text-slate-700">
                       <p>{{ selectedMessage.details || selectedMessage.preview || 'Open the original notice to read more details.' }}</p>
                     </div>
@@ -173,12 +181,12 @@
                       <div v-if="selectedMessage.pageNumber"><dt class="text-slate-500">Newspaper page</dt><dd class="mt-1 font-semibold text-slate-800">{{ selectedMessage.pageNumber }}</dd></div>
                     </dl>
                     <NuxtLink v-if="!selectedMessage.isSample && selectedMessage.href && selectedMessage.href.startsWith('/')" :to="selectedMessage.href" class="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
-                      Open full notice <ArrowTopRightOnSquareIcon class="h-4 w-4" />
+                      {{ selectedMessage.contentType === 'newspaper' ? 'Read selected newspaper pages' : 'Open full notice' }} <ArrowTopRightOnSquareIcon class="h-4 w-4" />
                     </NuxtLink>
                     <a v-else-if="!selectedMessage.isSample && selectedMessage.href" :href="selectedMessage.href" target="_blank" rel="noopener noreferrer" class="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-800">
-                      Open full notice <ArrowTopRightOnSquareIcon class="h-4 w-4" />
+                      {{ selectedMessage.contentType === 'newspaper' ? 'Read selected newspaper pages' : 'Open full notice' }} <ArrowTopRightOnSquareIcon class="h-4 w-4" />
                     </a>
-                    <span v-else class="mt-6 inline-flex min-h-11 items-center rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-900">{{ selectedMessage.isSample ? 'Sample preview · no live notice link' : 'Full notice details are shown above' }}</span>
+                    <span v-else class="mt-6 inline-flex min-h-11 items-center rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-900">{{ selectedMessage.isSample ? 'Sample preview · no live notice link' : selectedMessage.contentType === 'newspaper' ? 'Selected newspaper pages are shown above' : 'Full notice details are shown above' }}</span>
                     <p class="mt-3 text-[11px] leading-5 text-slate-500">You’re receiving this alert because this category is included in your Graphic NewsPlus premium content-alert selection.</p>
                   </div>
                 </div>
@@ -228,9 +236,14 @@ type MailMessage = {
   subject: string;
   preview: string;
   details: string;
-  contentType?: 'text' | 'pdf' | 'image';
+  contentType?: 'text' | 'pdf' | 'image' | 'newspaper';
   assetUrl?: string;
   assetName?: string;
+  editionUniqueId?: string;
+  editionTitle?: string;
+  publicationName?: string;
+  publicationDate?: string;
+  pageNumbers?: number[];
   categoryId: ContentCategoryId;
   categoryLabel: string;
   source: string;
@@ -384,15 +397,22 @@ function fromCmsMessage(item: GraphicMailCmsMessage, selectedCategoryIds: Conten
     id: `cms:${item.id}`,
     subject: item.subject,
     preview: item.preview,
-    details: item.bodyText,
+    details: item.notes || item.bodyText,
     contentType: item.contentType || 'text',
     assetUrl: item.assetUrl,
     assetName: item.assetName,
+    editionUniqueId: item.editionUniqueId,
+    editionTitle: item.editionTitle,
+    publicationName: item.publicationName,
+    publicationDate: item.publicationDate,
+    pageNumbers: item.pageNumbers || [],
     categoryId,
     categoryLabel: category.label,
     source: item.sourceName || 'Graphic NewsPlus',
     date: item.publishedAt || item.updatedAt,
-    href: item.sourceUrl,
+    href: item.contentType === 'newspaper' && item.editionUniqueId
+      ? `/newspapers/${encodeURIComponent(item.editionUniqueId)}/open?premiumContentId=${encodeURIComponent(item.id)}`
+      : item.sourceUrl,
   };
 }
 function shortDate(value: string) {

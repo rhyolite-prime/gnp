@@ -10,7 +10,7 @@
         </div>
       </div>
       <div class="topbar-actions">
-        <span class="page-chip" v-if="pageCount">{{ currentPage }} / {{ pageCount }}</span>
+        <span class="page-chip" v-if="pageCount">{{ currentPage }} / {{ pageCount }}<span v-if="pageRestricted"> · {{ navigationPages.length }} selected</span></span>
         <div class="zoom-group" v-if="!liquid">
           <button class="icon-btn zg" title="Zoom out" :disabled="zoom <= 1" @click="zoomOut">−</button>
           <button class="zoom-pct" title="Reset zoom" @click="setZoom(1)">{{ Math.round(zoom * 100) }}%</button>
@@ -109,6 +109,9 @@
             <div class="loader-ring" />
             <p>Fetching today's paper… {{ loadPct }}%</p>
           </div>
+          <div v-else-if="pageRestricted && !navigationPages.length" class="absolute inset-0 z-10 flex items-center justify-center bg-white/95 p-6 text-center text-sm font-semibold text-slate-700">
+            The selected premium pages are not available in this newspaper edition.
+          </div>
         </div>
 
         <!-- ══════════ LIQUID MODE (reflowed text, Acrobat-style) ══════════ -->
@@ -140,10 +143,10 @@
         </div>
 
         <!-- forward / backward arrows -->
-        <button class="nav-arrow prev" :disabled="currentPage <= 1" @click.stop="go(-1)" aria-label="Previous page">
+        <button class="nav-arrow prev" :disabled="currentAllowedIndex <= 0" @click.stop="go(-1)" aria-label="Previous available page">
           <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
         </button>
-        <button class="nav-arrow next" :disabled="currentPage >= pageCount" @click.stop="go(1)" aria-label="Next page">
+        <button class="nav-arrow next" :disabled="currentAllowedIndex < 0 || currentAllowedIndex >= navigationPages.length - 1" @click.stop="go(1)" aria-label="Next available page">
           <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
         </button>
       </div>
@@ -169,7 +172,7 @@
         <div class="prog-fill" :style="{ width: progressPct + '%' }" />
         <div class="prog-knob" :style="{ left: progressPct + '%' }" />
       </div>
-      <div class="prog-label">Page {{ currentPage }} of {{ pageCount }} · {{ progressPct }}%</div>
+      <div class="prog-label">Page {{ currentPage }} of {{ pageCount }}<span v-if="pageRestricted"> · Premium page {{ currentAllowedIndex + 1 }} of {{ navigationPages.length }}</span> · {{ progressPct }}%</div>
     </footer>
 
     <!-- ══════════ MOBILE HEADLINES DRAWER ══════════ -->
@@ -225,6 +228,10 @@ const props = defineProps({
   title: {
     type: String,
     default: ''
+  },
+  allowedPages: {
+    type: Array,
+    default: undefined
   }
 })
 
@@ -296,12 +303,21 @@ function notifyPageView(pageNumber, previousPage, trigger) {
   })
 }
 
-const progressPct = computed(() =>
-  pageCount.value ? Math.round((currentPage.value / pageCount.value) * 100) : 0
-)
+const progressPct = computed(() => {
+  if (!navigationPages.value.length) return 0
+  const position = currentAllowedIndex.value >= 0 ? currentAllowedIndex.value + 1 : 0
+  return Math.round((position / navigationPages.value.length) * 100)
+})
 const leftHeadlines = computed(() => headlines.value.filter((_, i) => i % 2 === 0))
 const rightHeadlines = computed(() => headlines.value.filter((_, i) => i % 2 === 1))
 const currentBlocks = computed(() => pageBlocks.value[currentPage.value] || [])
+const pageRestricted = computed(() => Array.isArray(props.allowedPages))
+const navigationPages = computed(() => {
+  if (!pageCount.value) return []
+  if (!pageRestricted.value) return Array.from({ length: pageCount.value }, (_, index) => index + 1)
+  return [...new Set(props.allowedPages.map(Number).filter(page => Number.isInteger(page) && page >= 1 && page <= pageCount.value))].sort((a, b) => a - b)
+})
+const currentAllowedIndex = computed(() => navigationPages.value.indexOf(currentPage.value))
 const liquidStyle = computed(() => ({
   fontSize: settings.liquidSize + 'px',
   fontFamily: settings.liquidFont === 'serif'
@@ -334,9 +350,15 @@ onMounted(async () => {
   loading.value = false
   emit('document-loaded', { totalPages: pdfDoc.numPages })
 
-  await renderPage(1)
+  const initialPage = navigationPages.value[0]
+  if (!initialPage) {
+    extracting.value = false
+    return
+  }
+  currentPage.value = initialPage
+  await renderPage(initialPage)
   if (unmounted) return
-  notifyPageView(1, null, 'initial')
+  notifyPageView(initialPage, null, 'initial')
 
   if (stageEl.value) {
     resizeObserver = new ResizeObserver(() => {
@@ -459,8 +481,9 @@ function onDragEnd() {
 
 /* ────────────────────────── navigation ────────────────────────── */
 function go(dir) {
-  const target = currentPage.value + dir
-  if (target < 1 || target > pageCount.value) return
+  const targetIndex = currentAllowedIndex.value + dir
+  const target = navigationPages.value[targetIndex]
+  if (!target) return
   const previousPage = currentPage.value
   if (!liquid.value) animateTurn(dir)
   currentPage.value = target
@@ -472,8 +495,8 @@ function go(dir) {
 function jumpTo(page, trigger = 'jump') {
   article.value = null
   if (!pageCount.value) return
-  const target = Math.min(pageCount.value, Math.max(1, Math.trunc(page)))
-  if (target === currentPage.value) return
+  const target = Math.trunc(Number(page))
+  if (!navigationPages.value.includes(target) || target === currentPage.value) return
   const previousPage = currentPage.value
   const dir = target >= currentPage.value ? 1 : -1
   if (!liquid.value) animateTurn(dir)
@@ -511,10 +534,11 @@ function animateTurn(dir) {
 }
 
 function scrub(e) {
-  if (!pageCount.value) return
+  if (!navigationPages.value.length) return
   const rect = e.currentTarget.getBoundingClientRect()
   const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width))
-  const target = Math.max(1, Math.round(ratio * pageCount.value))
+  const index = Math.min(navigationPages.value.length - 1, Math.max(0, Math.round(ratio * (navigationPages.value.length - 1))))
+  const target = navigationPages.value[index]
   jumpTo(target, 'scrub')
 }
 
@@ -616,7 +640,8 @@ async function extractHeadlines() {
     }
   }
 
-  for (let p = 1; p <= pdfDoc.numPages; p++) {
+  const pagesToScan = pageRestricted.value ? navigationPages.value : Array.from({ length: pdfDoc.numPages }, (_, index) => index + 1)
+  for (const p of pagesToScan) {
     if (unmounted) {
       worker.terminate()
       return
@@ -1045,7 +1070,7 @@ async function extractHeadlines() {
   .nav-arrow.prev { left: 6px; }
   .nav-arrow.next { right: 6px; }
   .brand-sub { display: none; }
-  .page-chip { display: none; }
+  .page-chip { display: inline-flex; font-size: 10px; }
   .zoom-group { display: none; } /* pinch & double-tap cover zoom on touch */
   .liquid-label { display: none; }
   .modal-scroll { padding: 22px 20px 14px; }
@@ -1075,6 +1100,8 @@ async function extractHeadlines() {
 @media (max-width: 480px) {
   .topbar { padding: 6px 10px; }
   .icon-btn { height: 32px; min-width: 32px; font-size: 13px; }
-  .nav-arrow { display: none; } /* pure-swipe on very small screens */
+  .nav-arrow { display: grid; width: 44px; height: 52px; }
+  .nav-arrow.prev { left: 3px; }
+  .nav-arrow.next { right: 3px; }
 }
 </style>

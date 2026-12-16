@@ -77,6 +77,11 @@ export async function deleteGraphicMailCmsMessage(id: string): Promise<void> {
   });
 }
 
+export async function fetchPublishedPremiumContentReaderItem(id: string): Promise<GraphicMailCmsMessage> {
+  const response = await $fetch<ApiEnvelope<GraphicMailCmsMessage>>(`/api/v1/cms/premium-content/reader/${encodeURIComponent(id)}`);
+  return response.result;
+}
+
 export async function fetchPublishedGraphicMailFeed(categoryIds: PremiumMailCategoryId[]): Promise<GraphicMailCmsMessage[]> {
   if (!categoryIds.length) return [];
   const response = await $fetch<ApiEnvelope<GraphicMailCmsMessage[]>>('/api/v1/cms/premium-content/feed', {

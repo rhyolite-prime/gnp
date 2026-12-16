@@ -30,7 +30,7 @@ function promoteDueMessages() {
 }
 
 function copyMessage(message: GraphicMailCmsMessage): GraphicMailCmsMessage {
-  return { ...message, categoryIds: [...message.categoryIds] };
+  return { ...message, categoryIds: [...message.categoryIds], pageNumbers: [...(message.pageNumbers || [])] };
 }
 
 export function listGraphicMailCms(options: {
@@ -72,6 +72,12 @@ export function listPublishedGraphicMailMessages(categoryIds: string[] = []) {
     .filter(message => message.status === 'published' && message.categoryIds.some(categoryId => wanted.has(categoryId)))
     .sort((a, b) => new Date(b.publishedAt || b.updatedAt).getTime() - new Date(a.publishedAt || a.updatedAt).getTime())
     .map(copyMessage);
+}
+
+export function getPublishedGraphicMailMessage(id: string): GraphicMailCmsMessage | null {
+  promoteDueMessages();
+  const message = getState().messages.find(item => item.id === id && item.status === 'published');
+  return message ? copyMessage(message) : null;
 }
 
 export function createGraphicMailCmsMessage(input: GraphicMailCmsPayload): GraphicMailCmsMessage {
