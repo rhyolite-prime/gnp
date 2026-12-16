@@ -138,9 +138,21 @@
                     <div class="min-h-[360px] space-y-5 px-4 py-5 sm:px-7">
                       <section v-if="wizardStep === 0" class="space-y-4" aria-labelledby="wizard-edition-title">
                         <div>
-                          <h3 id="wizard-edition-title" class="text-base font-bold text-gray-900">Choose a newspaper edition</h3>
-                          <p class="mt-1 text-xs leading-5 text-gray-500">Select the edition that contains the premium content. Readers will open its original newspaper PDF.</p>
+                          <h3 id="wizard-edition-title" class="text-base font-bold text-gray-900">Choose categories and an edition</h3>
+                          <p class="mt-1 text-xs leading-5 text-gray-500">Select the premium categories first. They’ll draft the headline, inbox summary, and reader notes for you.</p>
                         </div>
+                        <fieldset>
+                          <legend class="mb-2 text-xs font-bold text-gray-700">Premium categories <span class="text-red-600">*</span></legend>
+                          <div class="grid grid-cols-2 gap-2">
+                            <label v-for="category in PREMIUM_CONTENT_CATEGORIES" :key="category.id" class="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-2 text-xs" :class="form.categoryIds.includes(category.id) ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-gray-200 text-gray-700 hover:bg-gray-50'">
+                              <input v-model="form.categoryIds" type="checkbox" :value="category.id" class="rounded border-gray-300 text-primary-600 focus:ring-primary-600" />
+                              <span>{{ category.label }}</span>
+                            </label>
+                          </div>
+                          <p class="mt-1 text-[10px] text-gray-500">{{ form.categoryIds.length }} selected · headline, summary and reader notes are generated from these categories.</p>
+                        </fieldset>
+                        <div class="border-t border-gray-100 pt-4">
+                          <p class="mb-2 text-xs font-bold text-gray-700">Newspaper edition <span class="text-red-600">*</span></p>
                         <div class="flex gap-2">
                           <label class="relative min-w-0 flex-1">
                             <MagnifyingGlassIcon class="pointer-events-none absolute left-3 top-3 h-4 w-4 text-gray-400" />
@@ -159,6 +171,7 @@
                           <p v-if="!editions.length" class="rounded-xl border border-dashed border-gray-300 p-6 text-center text-xs text-gray-500">No editions found. Try a different title or publication.</p>
                         </div>
                         <div v-if="selectedEdition" class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900"><span class="font-bold">Selected:</span> {{ selectedEdition.title }} · {{ selectedEdition.publicationName }}</div>
+                        </div>
                       </section>
 
                       <section v-else-if="wizardStep === 1" class="space-y-4" aria-labelledby="wizard-pages-title">
@@ -173,7 +186,7 @@
                         </div>
                         <p v-if="pageSelectionError" class="text-xs text-red-700" role="alert">{{ pageSelectionError }}</p>
                         <div class="rounded-xl border border-gray-200 p-3">
-                          <div class="flex items-center justify-between gap-2"><p class="text-xs font-bold text-gray-900">Selected pages <span class="font-normal text-gray-500">({{ form.pageNumbers.length }})</span></p><button v-if="form.pageNumbers.length" type="button" class="text-xs font-semibold text-red-700 hover:underline" @click="form.pageNumbers = []">Clear all</button></div>
+                          <div class="flex items-center justify-between gap-2"><p class="text-xs font-bold text-gray-900">Selected pages <span class="font-normal text-gray-500">({{ form.pageNumbers.length }})</span></p><button v-if="form.pageNumbers.length" type="button" class="text-xs font-semibold text-red-700 hover:underline" @click="clearSelectedPages">Clear all</button></div>
                           <div v-if="form.pageNumbers.length" class="mt-3 flex flex-wrap gap-2"><span v-for="page in form.pageNumbers" :key="page" class="inline-flex min-h-9 items-center gap-1 rounded-lg bg-blue-50 pl-3 pr-1 text-xs font-bold text-blue-900">Page {{ page }}<button type="button" class="flex h-7 w-7 items-center justify-center rounded-md text-blue-700 hover:bg-blue-100" :aria-label="`Remove page ${page}`" @click="removePage(page)"><XMarkIcon class="h-4 w-4" /></button></span></div>
                           <p v-else class="mt-2 text-xs text-gray-500">No pages selected yet.</p>
                         </div>
@@ -181,9 +194,8 @@
                       </section>
 
                       <section v-else class="space-y-4" aria-labelledby="wizard-details-title">
-                        <div><h3 id="wizard-details-title" class="text-base font-bold text-gray-900">Add reader guidance</h3><p class="mt-1 text-xs leading-5 text-gray-500">Tell readers what to look for on the selected pages and what to expect.</p></div>
+                        <div><h3 id="wizard-details-title" class="text-base font-bold text-gray-900">Review the generated content</h3><p class="mt-1 text-xs leading-5 text-gray-500">A headline, inbox summary, and reader notes were drafted from your categories, edition, and page selection. You can edit any of them before publishing.</p></div>
                         <div><label for="gm-subject" class="mb-1.5 block text-xs font-bold text-gray-700">Premium content headline <span class="text-red-600">*</span></label><input id="gm-subject" v-model="form.subject" required maxlength="200" class="h-11 w-full rounded-lg border-gray-300 text-sm focus:border-primary-500 focus:ring-primary-500" placeholder="e.g. Public tender notice — road rehabilitation" /></div>
-                        <fieldset><legend class="mb-2 text-xs font-bold text-gray-700">Premium categories <span class="text-red-600">*</span></legend><div class="grid grid-cols-2 gap-2"><label v-for="category in PREMIUM_CONTENT_CATEGORIES" :key="category.id" class="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-2 text-xs" :class="form.categoryIds.includes(category.id) ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-gray-200 text-gray-700 hover:bg-gray-50'"><input v-model="form.categoryIds" type="checkbox" :value="category.id" class="rounded border-gray-300 text-primary-600 focus:ring-primary-600" /><span>{{ category.label }}</span></label></div></fieldset>
                         <div><label for="gm-notes" class="mb-1.5 block text-xs font-bold text-gray-700">Notes for readers <span class="text-red-600">*</span></label><textarea id="gm-notes" v-model="form.notes" required rows="5" maxlength="8000" class="w-full rounded-lg border-gray-300 text-sm leading-6 focus:border-primary-500 focus:ring-primary-500" placeholder="Explain what the reader will find in the marked pages, key requirements, dates, or points to pay attention to." /><p class="mt-1 text-right text-[10px] text-gray-400">{{ form.notes.length }}/8,000</p></div>
                         <div><label for="gm-preview" class="mb-1.5 block text-xs font-bold text-gray-700">Inbox summary <span class="font-normal text-gray-500">(optional)</span></label><textarea id="gm-preview" v-model="form.preview" rows="2" maxlength="400" class="w-full rounded-lg border-gray-300 text-sm focus:border-primary-500 focus:ring-primary-500" placeholder="Short note shown in the Graphic Mail list" /></div>
                         <div class="grid gap-3 sm:grid-cols-2"><div><label for="gm-status" class="mb-1.5 block text-xs font-bold text-gray-700">Publication action</label><select id="gm-status" v-model="form.status" class="h-11 w-full rounded-lg border-gray-300 text-sm focus:border-primary-500 focus:ring-primary-500"><option value="draft">Save as draft</option><option value="published">Publish now</option><option value="scheduled">Schedule for later</option></select></div><div v-if="form.status === 'scheduled'"><label for="gm-schedule" class="mb-1.5 block text-xs font-bold text-gray-700">Publish date and time</label><input id="gm-schedule" v-model="form.scheduledAtLocal" type="datetime-local" required class="h-11 w-full rounded-lg border-gray-300 text-sm focus:border-primary-500 focus:ring-primary-500" /></div></div>
@@ -216,7 +228,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { Dialog, DialogPanel, DialogTitle, TransitionChild, TransitionRoot } from '@headlessui/vue';
 import {
   ArrowPathIcon,
@@ -232,6 +244,7 @@ import {
   XMarkIcon,
 } from '@heroicons/vue/24/outline';
 import { PREMIUM_CONTENT_CATEGORIES } from '~/utils/contentCategories';
+import { generatePremiumContentDraft } from '~/utils/premiumContentGeneration';
 import type { NewsPaper } from '~/models';
 import type { GraphicMailCmsMessage, GraphicMailCmsStatus, PremiumMailCategoryId } from '~/utils/graphicMailCms';
 import { getNewsPaperPublications } from '~/services/admin';
@@ -257,9 +270,9 @@ type EditionOption = {
 };
 
 const wizardSteps = [
-  { title: 'Edition', hint: 'Choose the newspaper' },
+  { title: 'Setup', hint: 'Categories and edition' },
   { title: 'Pages', hint: 'Mark premium pages' },
-  { title: 'Guidance', hint: 'Notes and publishing' },
+  { title: 'Guidance', hint: 'Review and publish' },
 ];
 const items = ref<GraphicMailCmsMessage[]>([]);
 const stats = ref({ total: 0, draft: 0, scheduled: 0, published: 0, archived: 0 });
@@ -300,6 +313,11 @@ const form = reactive({
   status: 'draft' as Exclude<GraphicMailCmsStatus, 'archived'>,
   scheduledAtLocal: '',
 });
+const lastGeneratedFields = ref({ subject: '', preview: '', notes: '' });
+const isInitializingForm = ref(false);
+watch(() => form.categoryIds.join('|'), () => {
+  if (!isInitializingForm.value) regenerateAutoGeneratedFields();
+}, { flush: 'sync' });
 
 const metrics = computed(() => [
   { label: 'Total notices', value: stats.value.total, color: 'text-gray-900' },
@@ -362,11 +380,14 @@ function resetForm() {
   pageInput.value = '';
   pageSelectionError.value = '';
   selectedEdition.value = null;
+  isInitializingForm.value = true;
+  lastGeneratedFields.value = { subject: '', preview: '', notes: '' };
   Object.assign(form, {
     subject: '', preview: '', bodyText: '', contentType: 'newspaper', assetUrl: '', assetName: '', assetMimeType: '', assetSize: 0,
     editionId: '', editionUniqueId: '', editionTitle: '', publicationName: '', publicationDate: '', pageNumbers: [], notes: '',
     categoryIds: [], sourceName: '', sourceUrl: '', status: 'draft', scheduledAtLocal: '',
   });
+  isInitializingForm.value = false;
 }
 function openCreate() {
   resetForm();
@@ -385,6 +406,15 @@ function selectEdition(edition: EditionOption) {
     sourceName: edition.publicationName,
   });
   pageSelectionError.value = '';
+  regenerateAutoGeneratedFields();
+}
+function regenerateAutoGeneratedFields() {
+  const generated = generatePremiumContentDraft(form.categoryIds, form.editionTitle, form.pageNumbers);
+  if (!generated) return;
+  if (!form.subject.trim() || form.subject === lastGeneratedFields.value.subject) form.subject = generated.subject;
+  if (!form.preview.trim() || form.preview === lastGeneratedFields.value.preview) form.preview = generated.preview;
+  if (!form.notes.trim() || form.notes === lastGeneratedFields.value.notes) form.notes = generated.notes;
+  lastGeneratedFields.value = generated;
 }
 function jumpToStep(index: number) {
   if (index < wizardStep.value) wizardStep.value = index;
@@ -392,6 +422,10 @@ function jumpToStep(index: number) {
 }
 function nextWizardStep() {
   formError.value = '';
+  if (wizardStep.value === 0 && !form.categoryIds.length) {
+    formError.value = 'Choose at least one premium category to continue.';
+    return;
+  }
   if (wizardStep.value === 0 && !form.editionId) {
     formError.value = 'Choose a newspaper edition to continue.';
     return;
@@ -431,9 +465,15 @@ function addPagesFromInput() {
   }
   form.pageNumbers = combined;
   pageInput.value = '';
+  regenerateAutoGeneratedFields();
 }
 function removePage(page: number) {
   form.pageNumbers = form.pageNumbers.filter(value => value !== page);
+  regenerateAutoGeneratedFields();
+}
+function clearSelectedPages() {
+  form.pageNumbers = [];
+  regenerateAutoGeneratedFields();
 }
 function formatEditionDate(value: string) {
   if (!value) return 'Date not provided';
@@ -448,6 +488,7 @@ function toLocalDateTime(value: string | null) {
   return local.toISOString().slice(0, 16);
 }
 function openEdit(item: GraphicMailCmsMessage) {
+  isInitializingForm.value = true;
   editingId.value = item.id;
   formError.value = '';
   wizardStep.value = 0;
@@ -480,6 +521,8 @@ function openEdit(item: GraphicMailCmsMessage) {
     status: item.status === 'archived' ? 'draft' : item.status,
     scheduledAtLocal: toLocalDateTime(item.scheduledAt),
   });
+  lastGeneratedFields.value = { subject: form.subject, preview: form.preview, notes: form.notes };
+  isInitializingForm.value = false;
   editorOpen.value = true;
   void loadEditions();
 }
