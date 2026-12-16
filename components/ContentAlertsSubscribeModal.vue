@@ -73,7 +73,6 @@
                 <input v-model="selectedCategories" type="checkbox" :value="category.id" class="mt-0.5 rounded border-stone-300 text-primary-600 focus:ring-primary-600" />
                 <span>
                   <span class="block font-medium">{{ category.label }}</span>
-                  <span class="block text-xs text-stone-500">Premium alert</span>
                 </span>
               </label>
             </div>

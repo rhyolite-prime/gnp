@@ -68,13 +68,7 @@
 
            
           <NuxtLink to="/pricing" class="nav-link">Pricing</NuxtLink>
-          <button type="button" class="nav-link inline-flex items-center gap-1.5 !text-amber-700 font-semibold" @click="openContentAlerts()">
-            <span class="relative flex h-2 w-2" aria-hidden="true">
-              <span class="absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-              <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
-            </span>
-            <span>Content Alerts</span>
-          </button>
+           
           <NuxtLink :to="isAffiliateSignedIn ? '/affiliates/dashboard' : '/affiliates' " class="nav-link">Affiliates</NuxtLink>
           <NuxtLink v-if="false" :to="isPartnerSignedIn ? '/partners/dashboard' : '/partners' " class="nav-link">Partners</NuxtLink>
           <NuxtLink v-if="false" to="/about" class="nav-link">About</NuxtLink>
@@ -205,19 +199,11 @@
           <!-- <a href="#magazines" class="mobile-nav-link" @click="closeMobileMenu">Magazines</a> -->
           <NuxtLink to="/archives" class="mobile-nav-link" @click="closeMobileMenu">Archives</NuxtLink>
           <NuxtLink to="/discover" class="mobile-nav-link" @click="closeMobileMenu">Discover · For you</NuxtLink>
-          <NuxtLink to="/interests" class="mobile-nav-link" @click="closeMobileMenu">Content interests</NuxtLink>
           <NuxtLink v-if="authStore.isAuthenticated && !isAffiliateSignedIn && !isPartnerSignedIn" to="/graphic-mail" class="mobile-nav-link flex items-center gap-2" @click="closeMobileMenu">
             <EnvelopeIcon class="h-5 w-5 text-primary-600" aria-hidden="true" />
             <span>Graphic Mail</span>
           </NuxtLink>
-          <button type="button" class="mobile-nav-link w-full text-left !text-amber-700 font-semibold flex items-center gap-2" @click="openContentAlerts(); closeMobileMenu()">
-            <span class="relative flex h-2 w-2" aria-hidden="true">
-              <span class="absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-              <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
-            </span>
-            <span>Content Alerts</span>
-            <span class="ml-auto text-[10px] font-bold uppercase tracking-wide bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Premium</span>
-          </button>
+           
           <!-- <NuxtLink to="/research-ai" class="mobile-nav-link !text-primary-600 font-bold flex items-center justify-between" @click="closeMobileMenu">
             <div class="flex items-center gap-2">
               <SparklesIcon class="w-5 h-5 text-primary-600" />
