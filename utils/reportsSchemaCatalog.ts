@@ -149,7 +149,7 @@ export const REPORT_GROUPS: ReportGroupDefinition[] = [
         groupId: 'financial',
         name: 'Revenue by Publication',
         description: 'Revenue split across the six Graphic publications — subscription revenue, single-copy sales, and archive credits per publication.',
-        parameters: ['dateRange', 'plan'],
+        parameters: ['dateRange', 'planId'],
         endpoint: '/api/v1/reports/revenue-by-publication',
       },
       {
