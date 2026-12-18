@@ -198,7 +198,7 @@
           <NuxtLink to="/newspapers" class="mobile-nav-link" @click="closeMobileMenu">Newspapers</NuxtLink>
           <!-- <a href="#magazines" class="mobile-nav-link" @click="closeMobileMenu">Magazines</a> -->
           <NuxtLink to="/archives" class="mobile-nav-link" @click="closeMobileMenu">Archives</NuxtLink>
-          <NuxtLink to="/discover" class="mobile-nav-link" @click="closeMobileMenu">Discover · For you</NuxtLink>
+          <NuxtLink to="/discover" class="mobile-nav-link" @click="closeMobileMenu">Discover</NuxtLink>
           <NuxtLink v-if="authStore.isAuthenticated && !isAffiliateSignedIn && !isPartnerSignedIn" to="/graphic-mail" class="mobile-nav-link flex items-center gap-2" @click="closeMobileMenu">
             <EnvelopeIcon class="h-5 w-5 text-primary-600" aria-hidden="true" />
             <span>Graphic Mail</span>

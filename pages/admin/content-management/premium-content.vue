@@ -1,5 +1,5 @@
 <template>
-  <div class="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8">
+  <div class="mx-auto max-w-8xl px-4 py-7 sm:px-6 lg:px-8">
     <header class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
       <div>
         <p class="text-xs font-bold uppercase tracking-[0.16em] text-primary-700">Premium content operations</p>
@@ -102,7 +102,6 @@
       </ul>
     </div>
 
-    <p class="mt-4 text-[11px] leading-5 text-gray-500">Prototype storage note: CMS records currently live in the Nuxt server process and reset when it restarts. The PostgreSQL schema is documented separately; production persistence and authenticated fan-out must be connected in the backend.</p>
 
     <TransitionRoot appear :show="editorOpen" as="template">
       <Dialog as="div" class="relative z-[90]" @close="closeEditor">
