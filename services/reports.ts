@@ -1,5 +1,5 @@
 import type { BaseApiResponse } from '~/models';
-import type { CommercialPartnerDirectoryReport, NewspaperEditionPerformanceReport, NewspaperEngagementReport, PartnerApiUsageReport, PartnerInvoiceReport, PartnerQuotaReport, PartnerSubscriberEngagementReport, PlanDistributionReport, SubscriberRetentionCohortsReport } from '~/models/reports';
+import type { CommercialPartnerDirectoryReport, FinancialReportPayload, NewspaperEditionPerformanceReport, NewspaperEngagementReport, PartnerApiUsageReport, PartnerInvoiceReport, PartnerQuotaReport, PartnerSubscriberEngagementReport, PlanDistributionReport, SubscriberRetentionCohortsReport } from '~/models/reports';
 import { getMockReportData, MOCK_PARTNERS_LIST } from '~/mocks/reports/index.js';
 
 export interface ReportFilterDto {
@@ -10,7 +10,7 @@ export interface ReportFilterDto {
   newspaperIds?: string[];
   status?: string;
   plan?: string;
-  /** Subscription plan listing ID, used by plan distribution and retention reports. */
+  /** Subscription plan listing ID, used by publication revenue, expiry, distribution, and retention reports. */
   planId?: string | null;
   channel?: string;
   /** Include chart blocks in the rendered report (client-side presentation toggle). */
@@ -20,9 +20,8 @@ export interface ReportFilterDto {
 }
 
 /**
- * Unified report service layer backed by plain JavaScript mock objects & arrays (`~/mocks/reports`).
- * When `gnp-api` C++ endpoints are ready on `https://api.graphicnewsplus.com/api/v1/reports/*`,
- * simply swap each handler to `const res = await apiPost('/reports/<slug>', dto); return res.result;`
+ * Unified report service layer. Reports with implemented backend endpoints call `gnp-api`;
+ * remaining report handlers continue to use the plain JavaScript mocks in `~/mocks/reports`.
  */
 export const runReportById = async (reportId: string, dto: ReportFilterDto = {}) => {
   return getMockReportData(reportId, dto);
@@ -30,7 +29,26 @@ export const runReportById = async (reportId: string, dto: ReportFilterDto = {})
 
 // 1. Revenue & Financial
 export const generateSalesReport = async (dto: ReportFilterDto) => getMockReportData('sales_revenue', dto);
-export const generateRevenueByPublicationReport = async (dto: ReportFilterDto) => getMockReportData('revenue_by_publication', dto);
+export const generateRevenueByPublicationReport = async (dto: ReportFilterDto): Promise<FinancialReportPayload> => {
+  const response = await gnpAdminUserHttpClient<BaseApiResponse<FinancialReportPayload>>(
+    'reports/revenue-by-publication',
+    '',
+    {
+      method: 'post',
+      body: {
+        startDate: dto.startDate,
+        endDate: dto.endDate,
+        planId: dto.planId ?? null,
+      },
+    },
+  );
+
+  if (!response?.success || !response.result) {
+    throw new Error(response?.message || 'Unable to generate revenue by publication report');
+  }
+
+  return response.result;
+};
 export const generatePaymentTransactionsReport = async (dto: ReportFilterDto) => getMockReportData('payment_transactions', dto);
 /** `POST /reports/partner-invoice` — resolves to a `PartnerInvoiceReport`. */
 export const generatePartnerInvoice = async (dto: ReportFilterDto): Promise<PartnerInvoiceReport> => {
@@ -49,8 +67,45 @@ export const generatePartnerInvoice = async (dto: ReportFilterDto): Promise<Part
 
   return response.result;
 };
-export const generateSubscriptionRenewalsReport = async (dto: ReportFilterDto) => getMockReportData('subscription_renewals', dto);
-export const generateSubscriptionExpiryReport = async (dto: ReportFilterDto) => getMockReportData('subscription_expiry_renewals', dto);
+export const generateSubscriptionRenewalsReport = async (dto: ReportFilterDto): Promise<FinancialReportPayload> => {
+  const response = await gnpAdminUserHttpClient<BaseApiResponse<FinancialReportPayload>>(
+    'reports/subscription-renewals',
+    '',
+    {
+      method: 'post',
+      body: {
+        startDate: dto.startDate,
+        endDate: dto.endDate,
+      },
+    },
+  );
+
+  if (!response?.success || !response.result) {
+    throw new Error(response?.message || 'Unable to generate subscription renewals and churn report');
+  }
+
+  return response.result;
+};
+export const generateSubscriptionExpiryReport = async (dto: ReportFilterDto): Promise<FinancialReportPayload> => {
+  const response = await gnpAdminUserHttpClient<BaseApiResponse<FinancialReportPayload>>(
+    'reports/subscription-expiry-renewals',
+    '',
+    {
+      method: 'post',
+      body: {
+        startDate: dto.startDate,
+        endDate: dto.endDate,
+        planId: dto.planId ?? null,
+      },
+    },
+  );
+
+  if (!response?.success || !response.result) {
+    throw new Error(response?.message || 'Unable to generate subscription expiry and renewal history report');
+  }
+
+  return response.result;
+};
 export const generateSingleCopyFunnelReport = async (dto: ReportFilterDto) => getMockReportData('single_copy_paywall_funnel', dto);
 
 // 2. User & Subscriber

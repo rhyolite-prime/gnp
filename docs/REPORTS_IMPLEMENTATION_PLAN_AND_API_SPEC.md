@@ -602,7 +602,7 @@ interface PartnerQuotaSummary {
 - **Method & URL:** `POST /api/v1/reports/revenue-by-publication`
 - **Frontend Caller:** `generateRevenueByPublicationReport(dto)`
 - **PostgreSQL Tables:** `edition_sales_ledger` *(new)*, `payments`, `publications`, `newspapers`, `user_subscriptions`
-- **Request Params:** `{ "startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD", "plan": "standard" | "premium" | "corporate" }`
+- **Request Body:** `{ "startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD", "planId": "<subscription_plans.id> | null" }`. The plan selector is populated from `/admin/get-all-subscription-plans`; `planId: null` means all plans.
 - **Response `result` Payload:**
   - `summary`: `totalRevenueGhs` (`currency`), `subscriptionRevenueGhs` (`currency`), `singleCopyRevenueGhs` (`currency`), `topPublicationSharePct` (`percent`)
   - `charts`: `revenue_by_publication_bar` (`horizontal_bar`, `span: "full"` — ranked revenue per publication), `publication_revenue_trend` (`stacked_bar`, `span: "full"` — monthly revenue split, leading publications + others), `revenue_share_donut` (`donut` — revenue share by publication)
@@ -626,7 +626,7 @@ interface PartnerQuotaSummary {
 - **Method & URL:** `POST /api/v1/reports/subscription-expiry-renewals`
 - **Frontend Caller:** `generateSubscriptionExpiryReport(dto)`
 - **PostgreSQL Tables:** `user_subscriptions`, `subscription_lifecycle_events` *(new)*, `subscription_plans`, `users`
-- **Request Params:** `{ "startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD", "plan": "standard" | "premium" | "corporate" }`
+- **Request Body:** `{ "startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD", "planId": "<subscription_plans.id> | null" }`. The plan selector is populated from `/admin/get-all-subscription-plans`; `planId: null` means all plans.
 - **Response `result` Payload:**
   - `summary`: `activeSubscriptions` (`number`), `expiringIn7Days` (`number`), `expiringIn30Days` (`number`), `renewedLast30Days` (`number`), `lapsedExpiries` (`number`)
   - `charts`: `expiry_renewal_trend` (`bar_line`, `span: "full"` — Expiring + Renewed bars, `Renewal Rate` `line` on `secondaryYAxisLabel: "Renewal Rate %"`), `renewal_outcomes_donut` (`donut` — auto-renew / manual renewal / downgraded / cancelled / lapsed), `expiring_by_plan_bar` (`horizontal_bar`)
@@ -1247,12 +1247,12 @@ Rendered directly inside `/admin/push-notifications` (`fetchPushDashboard()` in 
 | # | Group | Report ID | HTTP Method & Endpoint Path | Accepted Filter Params | Rollout Phase |
 |---|---|---|---|---|---|
 | 1 | Financial | `sales_revenue` | `POST /api/v1/reports/sales-revenue` | `startDate`, `endDate`, `plan` | Phase 1 |
-| 2 | Financial *(New)* | `revenue_by_publication` | `POST /api/v1/reports/revenue-by-publication` | `startDate`, `endDate`, `plan` | Phase 1 |
+| 2 | Financial *(New)* | `revenue_by_publication` | `POST /api/v1/reports/revenue-by-publication` | `startDate`, `endDate`, `planId` | Phase 1 |
 | 3 | Financial | `payment_transactions` | `POST /api/v1/reports/payment-transactions` | `startDate`, `endDate`, `status` | Phase 1 |
 | 4 | Financial | `partner_invoices` | `POST /api/v1/reports/partner-invoices` | `partnerId`*, `startDate`*, `endDate`*, `status` | Phase 1 |
 | 5 | Financial *(Action)* | `partner_invoice_email` | `POST /api/v1/reports/partner-invoice-email` | `partnerId`*, `startDate`*, `endDate`* | Phase 0 / 1 |
 | 6 | Financial | `subscription_renewals` | `POST /api/v1/reports/subscription-renewals` | `startDate`, `endDate` | Phase 2 |
-| 7 | Financial *(New)* | `subscription_expiry_renewals` | `POST /api/v1/reports/subscription-expiry-renewals` | `startDate`, `endDate`, `plan` | Phase 2 |
+| 7 | Financial *(New)* | `subscription_expiry_renewals` | `POST /api/v1/reports/subscription-expiry-renewals` | `startDate`, `endDate`, `planId` | Phase 2 |
 | 8 | Financial *(New)* | `single_copy_paywall_funnel` | `POST /api/v1/reports/single-copy-paywall-funnel` | `startDate`, `endDate` | Phase 2 |
 | 11 | Users | `plan_distribution` | `POST /api/v1/reports/plan-distribution` | `plan` | Phase 1 |
 | 12 | Users *(New)* | `subscriber_retention_cohorts` | `POST /api/v1/reports/subscriber-retention-cohorts` | `startDate`, `endDate`, `planId` | Phase 2 |
