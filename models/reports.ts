@@ -2,6 +2,7 @@ export type ReportParameterKey =
   | 'dateRange'
   | 'partner'
   | 'plan'
+  | 'planId'
   | 'status'
   | 'channel'
   | 'publication'
@@ -94,6 +95,21 @@ export interface ReportTableColumn {
   label: string;
   align?: 'left' | 'right' | 'center';
   format?: ReportCellFormat;
+}
+
+/** Shared result payload for financial reports rendered by the standard report viewer. */
+export interface FinancialReportPayload {
+  endpoint: string;
+  summary: Array<{
+    key: string;
+    label: string;
+    value: number;
+    format: 'number' | 'percent' | 'currency';
+    changePct?: number;
+  }>;
+  charts: Array<Record<string, any>>;
+  columns: ReportTableColumn[];
+  rows: Array<Record<string, any>>;
 }
 
 /** `result` shape for POST /api/v1/reports/newspaper-engagement. */

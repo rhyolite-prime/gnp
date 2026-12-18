@@ -149,7 +149,7 @@ export const REPORT_GROUPS: ReportGroupDefinition[] = [
         groupId: 'financial',
         name: 'Revenue by Publication',
         description: 'Revenue split across the six Graphic publications — subscription revenue, single-copy sales, and archive credits per publication.',
-        parameters: ['dateRange', 'plan'],
+        parameters: ['dateRange', 'planId'],
         endpoint: '/api/v1/reports/revenue-by-publication',
       },
       {
@@ -173,7 +173,7 @@ export const REPORT_GROUPS: ReportGroupDefinition[] = [
         groupId: 'financial',
         name: 'Subscription Expiry & Renewal History',
         description: 'Subscriptions expiring or nearing expiry (7/30-day buckets), renewal outcomes (auto-renew, manual, downgraded, cancelled, lapsed), and per-subscriber renewal history.',
-        parameters: ['dateRange', 'plan'],
+        parameters: ['dateRange', 'planId'],
         endpoint: '/api/v1/reports/subscription-expiry-renewals',
       },
     ],

@@ -145,8 +145,8 @@
                 </select>
               </div>
 
-              <!-- Subscriber, plan-distribution, and retention reports use live plan IDs from the listings API. -->
-              <div v-if="['plan_distribution', 'subscriber_retention_cohorts'].includes(selectedReport.id)">
+              <!-- Reports with planId filters use live plan IDs from the subscription plans API. -->
+              <div v-if="['revenue_by_publication', 'subscription_expiry_renewals', 'plan_distribution', 'subscriber_retention_cohorts'].includes(selectedReport.id)">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Subscription Plan</label>
                 <select v-model="params.planId" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm p-2 border bg-white" :disabled="isLoadingPlans">
                   <option value="all">All Plans</option>
@@ -689,8 +689,8 @@ const buildReportTitle = (report: ReportParameter, p: typeof params) => {
     filters.push(`Partner: ${partner?.name || (p.partnerId === 'all' ? 'All Partners' : p.partnerId)}`);
   }
 
-  if (hasParameter('plan')) {
-    const usesLivePlanListing = ['plan_distribution', 'subscriber_retention_cohorts'].includes(report.id);
+  if (hasParameter('plan') || hasParameter('planId')) {
+    const usesLivePlanListing = ['revenue_by_publication', 'subscription_expiry_renewals', 'plan_distribution', 'subscriber_retention_cohorts'].includes(report.id);
     const planName = usesLivePlanListing
       ? (p.planId === 'all' ? 'All Plans' : subscriptionPlans.value.find((item) => item.id === p.planId)?.name || p.planId)
       : (p.plan === 'all' ? 'All Plans' : ({ standard: 'Standard', premium: 'Premium', corporate: 'Corporate' } as Record<string, string>)[p.plan] || p.plan);
@@ -730,11 +730,11 @@ const buildReportTitle = (report: ReportParameter, p: typeof params) => {
 const reportHandlers: Record<string, (p: typeof params) => Promise<any>> = {
   // 1. Revenue & Financial
   sales_revenue: (p) => generateSalesReport({ startDate: p.startDate, endDate: p.endDate, plan: p.plan !== 'all' ? p.plan : undefined }),
-  revenue_by_publication: (p) => generateRevenueByPublicationReport({ startDate: p.startDate, endDate: p.endDate, plan: p.plan !== 'all' ? p.plan : undefined }),
+  revenue_by_publication: (p) => generateRevenueByPublicationReport({ startDate: p.startDate, endDate: p.endDate, planId: p.planId !== 'all' ? p.planId : null }),
   payment_transactions: (p) => generatePaymentTransactionsReport({ startDate: p.startDate, endDate: p.endDate, status: p.status !== 'all' ? p.status : undefined }),
   partner_invoices: (p) => generatePartnerInvoice({ partnerId: p.partnerId, startDate: p.startDate, endDate: p.endDate, includeCharts: includeCharts.value }),
   subscription_renewals: (p) => generateSubscriptionRenewalsReport({ startDate: p.startDate, endDate: p.endDate }),
-  subscription_expiry_renewals: (p) => generateSubscriptionExpiryReport({ startDate: p.startDate, endDate: p.endDate, plan: p.plan !== 'all' ? p.plan : undefined }),
+  subscription_expiry_renewals: (p) => generateSubscriptionExpiryReport({ startDate: p.startDate, endDate: p.endDate, planId: p.planId !== 'all' ? p.planId : null }),
   single_copy_paywall_funnel: (p) => generateSingleCopyFunnelReport({ startDate: p.startDate, endDate: p.endDate }),
 
   // 2. User & Subscriber
