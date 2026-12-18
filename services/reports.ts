@@ -38,7 +38,6 @@ export const generateRevenueByPublicationReport = async (dto: ReportFilterDto): 
       body: {
         startDate: dto.startDate,
         endDate: dto.endDate,
-        planId: dto.planId ?? null,
       },
     },
   );

@@ -602,7 +602,7 @@ interface PartnerQuotaSummary {
 - **Method & URL:** `POST /api/v1/reports/revenue-by-publication`
 - **Frontend Caller:** `generateRevenueByPublicationReport(dto)`
 - **PostgreSQL Tables:** `edition_sales_ledger` *(new)*, `payments`, `publications`, `newspapers`, `user_subscriptions`
-- **Request Body:** `{ "startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD", "planId": "<subscription_plans.id> | null" }`. The plan selector is populated from `/admin/get-all-subscription-plans`; `planId: null` means all plans.
+- **Request Body:** `{ "startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD" }`.
 - **Response `result` Payload:**
   - `summary`: `totalRevenueGhs` (`currency`), `subscriptionRevenueGhs` (`currency`), `singleCopyRevenueGhs` (`currency`), `topPublicationSharePct` (`percent`)
   - `charts`: `revenue_by_publication_bar` (`horizontal_bar`, `span: "full"` — ranked revenue per publication), `publication_revenue_trend` (`stacked_bar`, `span: "full"` — monthly revenue split, leading publications + others), `revenue_share_donut` (`donut` — revenue share by publication)
@@ -1247,7 +1247,7 @@ Rendered directly inside `/admin/push-notifications` (`fetchPushDashboard()` in 
 | # | Group | Report ID | HTTP Method & Endpoint Path | Accepted Filter Params | Rollout Phase |
 |---|---|---|---|---|---|
 | 1 | Financial | `sales_revenue` | `POST /api/v1/reports/sales-revenue` | `startDate`, `endDate`, `plan` | Phase 1 |
-| 2 | Financial *(New)* | `revenue_by_publication` | `POST /api/v1/reports/revenue-by-publication` | `startDate`, `endDate`, `planId` | Phase 1 |
+| 2 | Financial *(New)* | `revenue_by_publication` | `POST /api/v1/reports/revenue-by-publication` | `startDate`, `endDate` | Phase 1 |
 | 3 | Financial | `payment_transactions` | `POST /api/v1/reports/payment-transactions` | `startDate`, `endDate`, `status` | Phase 1 |
 | 4 | Financial | `partner_invoices` | `POST /api/v1/reports/partner-invoices` | `partnerId`*, `startDate`*, `endDate`*, `status` | Phase 1 |
 | 5 | Financial *(Action)* | `partner_invoice_email` | `POST /api/v1/reports/partner-invoice-email` | `partnerId`*, `startDate`*, `endDate`* | Phase 0 / 1 |
