@@ -21,13 +21,10 @@ export const MOCK_REPORT_GROUPS = [
     title: 'Revenue & Financial',
     description: 'Track sales, subscriptions, invoices, and overall platform revenue.',
     reports: [
-      { id: 'sales_revenue', name: 'Sales & Revenue Overview', description: 'Breakdown of total revenue generated over time.', parameters: ['dateRange', 'plan'] },
       { id: 'revenue_by_publication', name: 'Revenue by Publication', description: 'Revenue split across the six publications — subscriptions, single-copy, and archive credits.', parameters: ['dateRange', 'plan'] },
-      { id: 'payment_transactions', name: 'Payment Transactions Log', description: 'Detailed log of all payments grouped by status.', parameters: ['dateRange', 'status'] },
       { id: 'partner_invoices', name: 'Partner Invoices', description: 'B2B/Commercial Partner financials and outstanding balances.', parameters: ['partner', 'dateRange', 'status'] },
       { id: 'subscription_renewals', name: 'Subscription Renewals & Churn', description: 'Analysis of active subscriptions and churn rates.', parameters: ['dateRange'] },
       { id: 'subscription_expiry_renewals', name: 'Subscription Expiry & Renewal History', description: 'Subscriptions expiring or nearing expiry, with renewal history and outcomes.', parameters: ['dateRange', 'plan'] },
-      { id: 'single_copy_paywall_funnel', name: 'Single-Copy Paywall Funnel', description: 'Edition paywall impressions, guest checkouts, and plan upsells.', parameters: ['dateRange'] },
     ],
   },
   {
